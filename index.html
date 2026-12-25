@@ -1,0 +1,93 @@
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2HzJZJBbpVSGjHWQx64SQwKwcDFWyVAw",
+      authDomain: "lubstudio-7577a.firebaseapp.com",
+      projectId: "lubstudio-7577a",
+      storageBucket: "lubstudio-7577a.firebasestorage.app",
+      messagingSenderId: "70599194189",
+      appId: "1:70599194189:web:36f3febbbbbdc6fdcf4e04",
+      measurementId: "G-DCP56EHK2Q"
+    };
+
+    const appId = "lubstudio-cpns-2026";
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeLeaderboard = null;
+    let cloudReady = false;
+
+    const syncDot = document.getElementById('sync-dot');
+    const syncText = document.getElementById('sync-text');
+
+    async function initCloud() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+
+        cloudReady = true;
+        if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (syncText) syncText.textContent = 'Terhubung ke penyimpanan bersama real-time';
+      } catch (err) {
+        cloudReady = false;
+        if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-blue-500';
+        if (syncText) syncText.textContent = 'Mode sesi aktif (hasil tetap tersimpan di halaman ini)';
+        console.error('Gagal inisialisasi Firebase:', err);
+      }
+    }
+
+    initCloud();
+
+    window.cloudSaveResult = async function(record) {
+      window._localResults = window._localResults || [];
+      window._localResults.push(record);
+
+      if (!cloudReady || !db || !currentUser) {
+        window.renderLeaderboard(window._localResults.filter(r => (r.sessionCode || 'CPNS2026').toUpperCase() === (record.sessionCode || 'CPNS2026').toUpperCase()));
+        return;
+      }
+      try {
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'cpns_results');
+        await addDoc(colRef, record);
+      } catch (e) {
+        console.error('Gagal menyimpan hasil:', e);
+        window.renderLeaderboard(window._localResults.filter(r => (r.sessionCode || 'CPNS2026').toUpperCase() === (record.sessionCode || 'CPNS2026').toUpperCase()));
+      }
+    };
+
+    window.cloudListenLeaderboard = function(sessionCode) {
+      if (unsubscribeLeaderboard) {
+        unsubscribeLeaderboard();
+        unsubscribeLeaderboard = null;
+      }
+      const targetCode = (sessionCode || 'CPNS2026').toUpperCase();
+
+      if (!cloudReady || !db || !currentUser) {
+        const list = (window._localResults || []).filter(r => (r.sessionCode || 'CPNS2026').toUpperCase() === targetCode);
+        window.renderLeaderboard(list);
+        return;
+      }
+
+      try {
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'cpns_results');
+        unsubscribeLeaderboard = onSnapshot(colRef, (snap) => {
+          const all = [];
+          snap.forEach(doc => all.push({ id: doc.id, ...doc.data() }));
+          const filtered = all.filter(r => (r.sessionCode || 'CPNS2026').toUpperCase() === targetCode);
+          filtered.sort((a, b) => (b.total || 0) - (a.total || 0));
+          window.renderLeaderboard(filtered);
+        }, (err) => {
+          console.error('Error listener leaderboard:', err);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    };
+  </script>
