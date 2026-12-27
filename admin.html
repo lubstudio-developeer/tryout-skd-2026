@@ -16,7 +16,6 @@
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    /* Zoom In, Fade & Shimmer Keyframes */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -33,7 +32,6 @@
     .animate-fade { animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .animate-zoom-in { animation: zoomIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-    /* Skeleton Shimmer */
     .skeleton-shimmer {
       background: linear-gradient(90deg, #e2e8f0 0%, #f8fafc 45%, #e2e8f0 90%);
       background-size: 220% 100%;
@@ -41,7 +39,6 @@
       border-radius: 0.75rem;
     }
 
-    /* Card Hover Micro-Interaction */
     .card-hover {
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
                   box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
@@ -53,7 +50,6 @@
       border-color: #93c5fd;
     }
 
-    /* Button Animation */
     .btn-micro {
       position: relative;
       overflow: hidden;
@@ -113,6 +109,9 @@
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
           <span id="sync-text">Menghubungkan...</span>
         </div>
+        <button id="btn-logout-admin" type="button" onclick="logoutAdmin()" class="hidden btn-micro px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow">
+          Keluar
+        </button>
         <a href="index.html" class="btn-micro px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow">
           Kembali ke Ujian
         </a>
@@ -120,8 +119,43 @@
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <!-- SESI LOGIN ADMIN -->
+  <section id="view-login" class="flex-1 flex items-center justify-center px-4 py-10 animate-fade">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm max-w-md w-full overflow-hidden card-hover animate-zoom-in">
+      <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-7 text-white">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-semibold mb-3">
+          Akses Terbatas
+        </span>
+        <h2 class="text-2xl font-extrabold tracking-tight">Login Admin Panel</h2>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">Masukkan kode akses admin untuk mengelola paket dan soal tryout.</p>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="p-6 sm:p-7 space-y-4">
+        <div>
+          <label for="admin-label-input" class="block text-xs font-bold text-slate-700 mb-1">Nama / Label Admin</label>
+          <input id="admin-label-input" type="text" maxlength="30" placeholder="Contoh: Admin Lubstudio"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+
+        <div>
+          <label for="admin-passcode-input" class="block text-xs font-bold text-slate-700 mb-1">Kode Akses Admin <span class="text-rose-500">*</span></label>
+          <input id="admin-passcode-input" type="password" required placeholder="Masukkan kode akses"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm font-mono transition" />
+        </div>
+
+        <p id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+          Kode akses salah. Silakan coba lagi.
+        </p>
+
+        <button type="submit" class="btn-micro w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow">
+          Masuk ke Admin Panel
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT (DASHBOARD ADMIN) -->
+  <main id="view-admin-dashboard" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- STATS BAR -->
     <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 animate-fade">
@@ -158,14 +192,12 @@
           </button>
         </div>
 
-        <!-- Skeleton Paket -->
         <div id="packages-skeleton" class="space-y-2.5">
           <div class="h-16 w-full skeleton-shimmer"></div>
           <div class="h-16 w-full skeleton-shimmer"></div>
           <div class="h-16 w-full skeleton-shimmer"></div>
         </div>
 
-        <!-- List Paket -->
         <div id="packages-list" class="hidden space-y-2.5 max-h-[520px] overflow-y-auto custom-scroll pr-1"></div>
       </aside>
 
@@ -190,7 +222,6 @@
             </div>
           </div>
 
-          <!-- Filter & Search -->
           <div class="pt-4 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap gap-1.5" id="cat-filters">
               <button type="button" data-cat="ALL" onclick="setCatFilter('ALL')" class="btn-micro cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua</button>
@@ -203,14 +234,12 @@
           </div>
         </div>
 
-        <!-- Skeleton Soal -->
         <div id="questions-skeleton" class="hidden space-y-3">
           <div class="h-28 w-full skeleton-shimmer"></div>
           <div class="h-28 w-full skeleton-shimmer"></div>
           <div class="h-28 w-full skeleton-shimmer"></div>
         </div>
 
-        <!-- List Soal -->
         <div id="questions-list" class="space-y-3"></div>
       </section>
     </div>
@@ -325,6 +354,9 @@
     };
 
     const appId = "lubstudio-cpns-2026";
+    const ADMIN_PASSCODE = "SKD2026";
+    const SESSION_KEY = "skd_admin_auth_v1";
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -334,6 +366,7 @@
     let questions = [];
     let editingQuestionId = null;
     let catFilter = 'ALL';
+    let cloudInitialized = false;
 
     const syncDot = document.getElementById('sync-dot');
     const syncText = document.getElementById('sync-text');
@@ -346,9 +379,46 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    async function init() {
+    function setAdminSessionView(isLoggedIn) {
+      document.getElementById('view-login').classList.toggle('hidden', isLoggedIn);
+      document.getElementById('view-admin-dashboard').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('btn-logout-admin').classList.toggle('hidden', !isLoggedIn);
+    }
+
+    window.handleAdminLogin = async function(e) {
+      e.preventDefault();
+      const code = (document.getElementById('admin-passcode-input').value || '').trim();
+      const label = (document.getElementById('admin-label-input').value || 'Admin').trim();
+      const errEl = document.getElementById('login-error');
+
+      if (code !== ADMIN_PASSCODE) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ label, at: Date.now() }));
+      document.getElementById('admin-passcode-input').value = '';
+      setAdminSessionView(true);
+      showToast(`Masuk sebagai ${label}.`);
+      await initCloud();
+    };
+
+    window.logoutAdmin = function() {
+      sessionStorage.removeItem(SESSION_KEY);
+      closePackageModal();
+      closeQuestionModal();
+      setAdminSessionView(false);
+      showToast('Sesi admin dikunci. Silakan login kembali.');
+    };
+
+    async function initCloud() {
+      if (!sessionStorage.getItem(SESSION_KEY)) return;
       try {
-        await signInAnonymously(auth);
+        if (!cloudInitialized) {
+          await signInAnonymously(auth);
+          cloudInitialized = true;
+        }
         syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         syncText.textContent = 'Terhubung ke Firestore';
         await loadPackages();
@@ -657,7 +727,9 @@
       showToast('Soal dihapus.');
     };
 
-    init();
+    const hasSession = !!sessionStorage.getItem(SESSION_KEY);
+    setAdminSessionView(hasSession);
+    if (hasSession) initCloud();
   </script>
 </body>
 </html>
