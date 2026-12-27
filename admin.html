@@ -69,18 +69,19 @@
         <!-- RIGHT: QUESTION MANAGEMENT -->
         <div class="lg:col-span-8 space-y-4">
           <div id="no-pkg-selected" class="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center text-slate-400 text-sm">
-            Pilih salah satu paket di sebelah kiri untuk menambah, mengimpor, atau melihat daftar soal.
+            Pilih salah satu paket di sebelah kiri untuk menambah, mengunggah file, mengimpor kode JSON, atau melihat daftar soal.
           </div>
 
           <div id="pkg-editor" class="hidden space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
               <div>
                 <h3 id="editor-pkg-title" class="font-extrabold text-slate-900 text-base">-</h3>
-                <p id="editor-pkg-meta" class="text-xs text-slate-500">ID: - • Jumlah Soal: 0 / 110</p>
+                <p id="editor-pkg-meta" class="text-xs text-slate-500">ID: - • 0 / 110 soal</p>
               </div>
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
                 <button onclick="switchEditorTab('single')" id="tab-single" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Input Satuan</button>
-                <button onclick="switchEditorTab('import')" id="tab-import" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Import JSON Massal</button>
+                <button onclick="switchEditorTab('file')" id="tab-file" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Upload File (.json/.csv)</button>
+                <button onclick="switchEditorTab('import')" id="tab-import" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Kode JSON Massal</button>
               </div>
             </div>
 
@@ -138,14 +139,41 @@
               </form>
             </div>
 
-            <!-- IMPORT JSON PANEL -->
+            <!-- UPLOAD FILE PANEL (.json / .csv) -->
+            <div id="panel-file" class="hidden bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="space-y-1">
+                <h4 class="text-sm font-bold text-slate-900">Unggah File Bank Soal (Maks. 110 Soal/Paket)</h4>
+                <p class="text-xs text-slate-600">
+                  Pilih file <strong>.json</strong> (array soal) atau <strong>.csv</strong> dengan header:
+                  <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">order,cat,sub,q,optA,optB,optC,optD,optE,ans,scores,exp</code>
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <input id="file-upload" type="file" accept=".json,.csv,application/json,text/csv"
+                  onchange="handleFileSelected(event)"
+                  class="block flex-1 text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                <button type="button" onclick="downloadJsonTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Unduh Template JSON</button>
+                <button type="button" onclick="downloadCsvTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Unduh Template CSV</button>
+              </div>
+
+              <div id="file-preview-box" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span id="file-preview-summary" class="font-bold text-slate-800">-</span>
+                  <button type="button" onclick="commitUploadedFile()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Import File ke Paket</button>
+                </div>
+                <pre id="file-preview-json" class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] max-h-48 overflow-auto"></pre>
+              </div>
+            </div>
+
+            <!-- IMPORT JSON CODE PANEL -->
             <div id="panel-import" class="hidden bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <p class="text-xs text-slate-600">Tempel array JSON berisi soal (maks. 110 soal/paket; idealnya 30 TWK + 35 TIU + 45 TKP):</p>
+              <p class="text-xs text-slate-600">Tempel kode array JSON berisi soal (maks. 110 soal/paket; idealnya 30 TWK + 35 TIU + 45 TKP):</p>
               <pre class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] overflow-x-auto">[
   { "order": 1, "cat": "TWK", "sub": "Pancasila", "q": "Teks...", "opts": ["A","B","C","D","E"], "ans": 0, "exp": "Bahasan..." },
   { "order": 66, "cat": "TKP", "sub": "Pelayanan", "q": "Teks...", "opts": ["A","B","C","D","E"], "scores": [2,5,3,1,4], "exp": "Bahasan..." }
 ]</pre>
-              <textarea id="json-input" rows="8" placeholder="Paste JSON array di sini..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
+              <textarea id="json-input" rows="8" placeholder="Paste kode JSON array di sini..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
               <button onclick="handleBulkImport()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">Import Semua Soal</button>
             </div>
 
@@ -184,12 +212,13 @@
     const db = getFirestore(app);
 
     let selectedPkg = null;
+    let parsedFileQuestions = [];
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2800);
+      setTimeout(() => t.classList.add('hidden'), 3200);
     }
 
     onAuthStateChanged(auth, (user) => {
@@ -236,7 +265,8 @@
         document.getElementById('pkg-title').value = '';
         document.getElementById('pkg-desc').value = '';
         showToast(`Paket "${title}" berhasil dibuat!`);
-        loadPackages();
+        await loadPackages();
+        await selectPackage(rawId, title);
       } catch (err) {
         showToast('Gagal membuat paket: ' + err.message);
       }
@@ -244,22 +274,26 @@
 
     async function loadPackages() {
       const el = document.getElementById('pkg-list');
-      const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'packages'));
-      const list = [];
-      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-      list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      try {
+        const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'packages'));
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 
-      if (!list.length) {
-        el.innerHTML = '<p class="text-slate-400">Belum ada paket tambahan di Firestore.</p>';
-        return;
+        if (!list.length) {
+          el.innerHTML = '<p class="text-slate-400">Belum ada paket tambahan di Firestore.</p>';
+          return;
+        }
+        el.innerHTML = list.map(p => `
+          <div onclick="selectPackage('${p.id}', '${String(p.title).replace(/'/g, "\\'")}')"
+            class="p-3 rounded-xl border cursor-pointer transition ${selectedPkg?.id === p.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
+            <div class="font-bold text-slate-900">${p.title}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">ID: <span class="font-mono">${p.id}</span> • ${p.questionCount || 0} / 110 soal</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        el.innerHTML = `<p class="text-rose-600">Gagal memuat paket: ${err.message}</p>`;
       }
-      el.innerHTML = list.map(p => `
-        <div onclick="selectPackage('${p.id}', '${String(p.title).replace(/'/g, "\\'")}')"
-          class="p-3 rounded-xl border cursor-pointer transition ${selectedPkg?.id === p.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
-          <div class="font-bold text-slate-900">${p.title}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">ID: <span class="font-mono">${p.id}</span> • ${p.questionCount || 0} / 110 soal</div>
-        </div>
-      `).join('');
     }
 
     window.selectPackage = async (id, title) => {
@@ -318,11 +352,152 @@
     };
 
     window.switchEditorTab = (tab) => {
-      document.getElementById('panel-single').classList.toggle('hidden', tab !== 'single');
-      document.getElementById('panel-import').classList.toggle('hidden', tab !== 'import');
-      document.getElementById('tab-single').className = tab === 'single' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
-      document.getElementById('tab-import').className = tab === 'import' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      ['single', 'file', 'import'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      });
     };
+
+    function normalizeQuestionsArray(arr) {
+      if (!Array.isArray(arr) || !arr.length) throw new Error('Data soal kosong atau bukan array.');
+      return arr.map((item, idx) => {
+        const cat = String(item.cat || 'TWK').toUpperCase();
+        const opts = Array.isArray(item.opts) ? item.opts.slice(0, 5) : ['', '', '', '', ''];
+        while (opts.length < 5) opts.push('');
+        return {
+          order: Number(item.order) || idx + 1,
+          cat,
+          sub: String(item.sub || ''),
+          q: String(item.q || ''),
+          opts,
+          ans: cat === 'TKP' ? null : (item.ans === '' || item.ans === null || item.ans === undefined ? 0 : Number(item.ans)),
+          scores: cat === 'TKP' ? (Array.isArray(item.scores) ? item.scores.map(n => Number(n) || 1) : [1, 2, 3, 4, 5]) : null,
+          exp: String(item.exp || '')
+        };
+      });
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          out.push(cur); cur = '';
+        } else cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseCsvQuestions(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) throw new Error('CSV harus memiliki baris header dan minimal 1 soal.');
+      const headers = parseCsvLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).map((line, idx) => {
+        const cols = parseCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => row[h] = cols[i] ?? '');
+        const cat = String(row.cat || 'TWK').toUpperCase();
+        const opts = [row.optA || '', row.optB || '', row.optC || '', row.optD || '', row.optE || ''];
+        const ansMap = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+        const rawAns = String(row.ans ?? '').trim().toUpperCase();
+        const ans = ansMap[rawAns] !== undefined ? ansMap[rawAns] : (Number(rawAns) || 0);
+        const scores = String(row.scores || '1,2,3,4,5').split('|').join(',').split(',').map(n => Number(n.trim()) || 1);
+        return {
+          order: Number(row.order) || idx + 1,
+          cat,
+          sub: row.sub || '',
+          q: row.q || '',
+          opts,
+          ans: cat === 'TKP' ? null : ans,
+          scores: cat === 'TKP' ? scores : null,
+          exp: row.exp || ''
+        };
+      });
+    }
+
+    window.handleFileSelected = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        parsedFileQuestions = file.name.toLowerCase().endsWith('.csv')
+          ? parseCsvQuestions(text)
+          : normalizeQuestionsArray(JSON.parse(text));
+
+        document.getElementById('file-preview-box').classList.remove('hidden');
+        document.getElementById('file-preview-summary').textContent = `${file.name} • ${parsedFileQuestions.length} soal siap diimport`;
+        document.getElementById('file-preview-json').textContent = JSON.stringify(parsedFileQuestions.slice(0, 3), null, 2);
+      } catch (err) {
+        parsedFileQuestions = [];
+        showToast('Gagal membaca file: ' + err.message);
+      }
+    };
+
+    window.commitUploadedFile = async () => {
+      await saveQuestionsBatch(parsedFileQuestions);
+      parsedFileQuestions = [];
+      document.getElementById('file-upload').value = '';
+      document.getElementById('file-preview-box').classList.add('hidden');
+    };
+
+    window.downloadJsonTemplate = () => {
+      const sample = [
+        { order: 1, cat: 'TWK', sub: 'Pancasila', q: 'Contoh soal TWK?', opts: ['A','B','C','D','E'], ans: 0, exp: 'Pembahasan' },
+        { order: 66, cat: 'TKP', sub: 'Pelayanan Publik', q: 'Contoh soal TKP?', opts: ['A','B','C','D','E'], scores: [2,5,3,1,4], exp: 'Pembahasan' }
+      ];
+      downloadBlob('template_skd_110.json', JSON.stringify(sample, null, 2), 'application/json');
+    };
+
+    window.downloadCsvTemplate = () => {
+      const csv = [
+        'order,cat,sub,q,optA,optB,optC,optD,optE,ans,scores,exp',
+        '1,TWK,Pancasila,"Contoh soal TWK?",Opsi A,Opsi B,Opsi C,Opsi D,Opsi E,0,,"Pembahasan TWK"',
+        '66,TKP,Pelayanan,"Contoh soal TKP?",Opsi A,Opsi B,Opsi C,Opsi D,Opsi E,,"2,5,3,1,4","Pembahasan TKP"'
+      ].join('\n');
+      downloadBlob('template_skd_110.csv', csv, 'text/csv;charset=utf-8');
+    };
+
+    function downloadBlob(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function saveQuestionsBatch(arr) {
+      if (!selectedPkg) return;
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
+      const existingSnap = await getDocs(colRef);
+      if (existingSnap.size + arr.length > MAX_QUESTIONS) {
+        showToast(`Melebihi batas 110 soal (tersimpan ${existingSnap.size}, import ${arr.length}).`);
+        return;
+      }
+      const batch = writeBatch(db);
+      arr.forEach((item, idx) => {
+        const ref = doc(colRef);
+        batch.set(ref, {
+          order: item.order || existingSnap.size + idx + 1,
+          cat: item.cat || 'TWK',
+          sub: item.sub || '',
+          q: item.q || '',
+          opts: item.opts || ['', '', '', '', ''],
+          ans: item.cat === 'TKP' ? null : (item.ans ?? 0),
+          scores: item.cat === 'TKP' ? (item.scores || [1, 2, 3, 4, 5]) : null,
+          exp: item.exp || ''
+        });
+      });
+      await batch.commit();
+      showToast(`${arr.length} soal berhasil diimport!`);
+      loadQuestions();
+    }
 
     window.handleAddQuestion = async (e) => {
       e.preventDefault();
@@ -333,7 +508,6 @@
         showToast('Paket sudah mencapai batas 110 soal.');
         return;
       }
-
       const cat = document.getElementById('q-cat').value;
       const payload = {
         order: Number(document.getElementById('q-order').value) || 1,
@@ -362,38 +536,13 @@
       if (!selectedPkg) return;
       let arr;
       try {
-        arr = JSON.parse(document.getElementById('json-input').value);
-        if (!Array.isArray(arr) || !arr.length) throw new Error('Harus array JSON tidak kosong.');
+        arr = normalizeQuestionsArray(JSON.parse(document.getElementById('json-input').value));
       } catch (err) {
         showToast('JSON tidak valid: ' + err.message);
         return;
       }
-
-      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
-      const existingSnap = await getDocs(colRef);
-      if (existingSnap.size + arr.length > MAX_QUESTIONS) {
-        showToast(`Melebihi batas 110 soal (tersimpan ${existingSnap.size}, import ${arr.length}).`);
-        return;
-      }
-
-      const batch = writeBatch(db);
-      arr.forEach((item, idx) => {
-        const ref = doc(colRef);
-        batch.set(ref, {
-          order: item.order || existingSnap.size + idx + 1,
-          cat: item.cat || 'TWK',
-          sub: item.sub || '',
-          q: item.q || '',
-          opts: item.opts || ['', '', '', '', ''],
-          ans: item.cat === 'TKP' ? null : (item.ans ?? 0),
-          scores: item.cat === 'TKP' ? (item.scores || [1,2,3,4,5]) : null,
-          exp: item.exp || ''
-        });
-      });
-      await batch.commit();
+      await saveQuestionsBatch(arr);
       document.getElementById('json-input').value = '';
-      showToast(`${arr.length} soal berhasil diimport!`);
-      loadQuestions();
     };
   </script>
 </body>
