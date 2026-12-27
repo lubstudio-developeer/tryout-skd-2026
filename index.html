@@ -10,24 +10,123 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
+
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Zoom In & Fade Animations */
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade { animation: fadeIn 0.25s ease-out; }
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes optionPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.018); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shimmerMove {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+
+    .animate-fade { animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .animate-zoom-in { animation: zoomIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .option-zoom { animation: optionPop 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Skeleton Shimmer */
+    .skeleton-shimmer {
+      background: linear-gradient(
+        90deg,
+        #e2e8f0 0%,
+        #f8fafc 45%,
+        #e2e8f0 90%
+      );
+      background-size: 220% 100%;
+      animation: shimmerMove 1.35s ease-in-out infinite;
+      border-radius: 0.75rem;
+    }
+
+    /* Card Hover Micro-Interaction */
+    .card-hover {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.24s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.14);
+      border-color: #93c5fd;
+    }
+
+    /* Button Animation (press, lift & subtle ripple) */
+    .btn-micro {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s ease,
+                  background-color 0.18s ease,
+                  border-color 0.18s ease;
+      will-change: transform;
+    }
+    .btn-micro::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.35) 0%, transparent 65%);
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+    .btn-micro:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+    }
+    .btn-micro:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+    .btn-micro:active:not(:disabled)::after {
+      opacity: 1;
+      transform: scale(1.6);
+      transition: 0s;
+    }
+
+    /* Option Card Hover + Zoom */
+    .opt-card {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s ease,
+                  border-color 0.2s ease,
+                  background-color 0.2s ease;
+    }
+    .opt-card:hover {
+      transform: translateX(4px) scale(1.008);
+      border-color: #60a5fa;
+      box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.28);
+    }
+    .opt-card:active {
+      transform: scale(0.985);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-fade, .animate-zoom-in, .option-zoom, .skeleton-shimmer, .card-hover, .btn-micro, .opt-card {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
   <!-- TOP NAVBAR -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+  <header class="bg-slate-900/95 backdrop-blur text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm shadow-inner shrink-0">SKD</div>
+      <div class="flex items-center gap-3 min-w-0 group">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm shadow-inner shrink-0 transition-transform duration-200 group-hover:scale-110">SKD</div>
         <div class="truncate">
           <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Tryout SKD CPNS 2026</h1>
           <p class="text-[11px] text-slate-300 truncate" id="nav-subtitle">Simulasi Kolaboratif • 110 Soal • 100 Menit</p>
@@ -42,17 +141,17 @@
         <div id="timer-badge" class="flex items-center gap-2 bg-blue-950 border border-blue-700 px-3 py-1.5 rounded-xl font-mono text-sm font-bold text-blue-200">
           <span id="timer-display">100:00</span>
         </div>
-        <button id="btn-pause" type="button" onclick="togglePause()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition text-xs font-medium flex items-center gap-1">
+        <button id="btn-pause" type="button" onclick="togglePause()" class="btn-micro p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1">
           <span id="pause-label">Jeda</span>
         </button>
-        <button type="button" onclick="openSubmitModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow transition">
+        <button type="button" onclick="openSubmitModal()" class="btn-micro px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow">
           Selesai
         </button>
       </div>
 
       <div id="general-header-controls" class="flex items-center gap-2">
-        <a href="admin.html" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">Admin</a>
-        <button id="btn-go-leaderboard" type="button" onclick="showLeaderboardOnly()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700 transition">
+        <a href="admin.html" class="btn-micro px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Admin</a>
+        <button id="btn-go-leaderboard" type="button" onclick="showLeaderboardOnly()" class="btn-micro px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700">
           Lihat Hasil
         </button>
       </div>
@@ -64,10 +163,10 @@
 
     <!-- 1. LANDING VIEW -->
     <section id="view-landing" class="animate-fade max-w-4xl mx-auto">
-      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden card-hover">
         <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-10 text-white">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold mb-4">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             Kolaboratif Real-Time
           </span>
           <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">Simulasi Tryout SKD CPNS 2026</h2>
@@ -98,17 +197,18 @@
 
               <div>
                 <label for="input-package" class="block text-sm font-semibold text-slate-700 mb-1.5">Paket Soal</label>
+                <div id="package-skeleton" class="h-12 w-full skeleton-shimmer mb-1"></div>
                 <select id="input-package"
-                  class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none transition text-sm bg-white">
+                  class="hidden w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none transition text-sm bg-white animate-zoom-in">
                   <option value="__default__">Paket Bawaan (110 Soal Lokal)</option>
                 </select>
               </div>
 
               <div class="pt-2 flex flex-wrap gap-3">
-                <button id="btn-start-exam" type="submit" class="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-lg shadow-blue-700/20 transition flex items-center justify-center gap-2">
+                <button id="btn-start-exam" type="submit" class="btn-micro flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2">
                   <span>Mulai Ujian (100 Menit)</span>
                 </button>
-                <button type="button" onclick="showLeaderboardOnly()" class="px-5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                <button type="button" onclick="showLeaderboardOnly()" class="btn-micro px-5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">
                   Lihat Leaderboard
                 </button>
               </div>
@@ -122,28 +222,28 @@
 
           <div class="md:col-span-5 space-y-3">
             <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Komposisi & Passing Grade</h4>
-            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100">
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100 card-hover">
               <div class="flex justify-between items-center">
                 <span class="font-bold text-blue-900 text-sm">TWK</span>
                 <span class="text-xs font-bold bg-blue-200 text-blue-900 px-2 py-0.5 rounded-full">30 Soal</span>
               </div>
               <p class="text-xs text-blue-800/80 mt-1">Benar: 5 • PG: <strong>65</strong></p>
             </div>
-            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 card-hover">
               <div class="flex justify-between items-center">
                 <span class="font-bold text-indigo-900 text-sm">TIU</span>
                 <span class="text-xs font-bold bg-indigo-200 text-indigo-900 px-2 py-0.5 rounded-full">35 Soal</span>
               </div>
               <p class="text-xs text-indigo-800/80 mt-1">Benar: 5 • PG: <strong>80</strong></p>
             </div>
-            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 card-hover">
               <div class="flex justify-between items-center">
                 <span class="font-bold text-emerald-900 text-sm">TKP</span>
                 <span class="text-xs font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">45 Soal</span>
               </div>
               <p class="text-xs text-emerald-800/80 mt-1">Skor 1–5 • PG: <strong>166</strong></p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-100 text-xs text-slate-600 flex justify-between items-center font-medium">
+            <div class="p-3.5 rounded-xl bg-slate-100 text-xs text-slate-600 flex justify-between items-center font-medium card-hover">
               <span>Total Skor Maksimal</span>
               <span class="text-slate-900 font-extrabold text-sm">550 Poin</span>
             </div>
@@ -156,7 +256,7 @@
     <section id="view-exam" class="hidden animate-fade">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-8 space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm card-hover">
             <div class="flex items-center gap-2">
               <span id="q-category-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">TWK</span>
               <span id="q-subtopic-badge" class="text-xs font-medium text-slate-500">-</span>
@@ -170,29 +270,36 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm">
+          <div id="question-card" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm card-hover">
             <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
               <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
                 Soal Nomor <span id="q-number">1</span> <span id="q-total-label" class="text-slate-400 font-medium text-sm">dari 0</span>
               </h3>
-              <button id="btn-doubt" type="button" onclick="toggleDoubt()" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center gap-1.5">
+              <button id="btn-doubt" type="button" onclick="toggleDoubt()" class="btn-micro px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
                 <span id="doubt-label">Ragu-ragu</span>
               </button>
+            </div>
+
+            <!-- Skeleton saat memuat soal -->
+            <div id="question-skeleton" class="hidden space-y-3 mb-6">
+              <div class="h-4 w-full skeleton-shimmer"></div>
+              <div class="h-4 w-11/12 skeleton-shimmer"></div>
+              <div class="h-4 w-4/5 skeleton-shimmer"></div>
             </div>
 
             <div id="q-text" class="text-slate-800 text-sm sm:text-base leading-relaxed font-medium mb-6 whitespace-pre-line">Memuat soal...</div>
             <div id="q-options" class="space-y-3"></div>
 
             <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <button id="btn-prev" type="button" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-semibold text-sm transition">Sebelumnya</button>
-              <button type="button" onclick="clearCurrentAnswer()" class="text-xs font-medium text-slate-500 hover:text-rose-600 transition px-2 py-1">Kosongkan Jawaban</button>
-              <button id="btn-next" type="button" onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow transition">Berikutnya</button>
+              <button id="btn-prev" type="button" onclick="prevQuestion()" class="btn-micro px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-semibold text-sm">Sebelumnya</button>
+              <button type="button" onclick="clearCurrentAnswer()" class="btn-micro text-xs font-medium text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg">Kosongkan Jawaban</button>
+              <button id="btn-next" type="button" onclick="nextQuestion()" class="btn-micro px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow">Berikutnya</button>
             </div>
           </div>
         </div>
 
-        <aside class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm lg:sticky lg:top-20">
+        <aside class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm lg:sticky lg:top-20 card-hover">
           <div class="flex items-center justify-between mb-3">
             <h4 class="font-bold text-slate-900 text-sm">Navigasi Nomor Soal</h4>
             <span class="text-[11px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md" id="nav-session-code">CPNS2026</span>
@@ -211,25 +318,25 @@
               <div id="grid-tkp" class="grid grid-cols-6 gap-1.5"></div>
             </div>
           </div>
-          <button type="button" onclick="openSubmitModal()" class="mt-4 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">Kumpulkan Jawaban</button>
+          <button type="button" onclick="openSubmitModal()" class="btn-micro mt-4 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">Kumpulkan Jawaban</button>
         </aside>
       </div>
     </section>
 
     <!-- 3. RESULTS & LEADERBOARD VIEW -->
     <section id="view-results" class="hidden animate-fade space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm card-hover">
         <div>
           <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Hasil & Pembahasan Bersama</h2>
           <p class="text-xs text-slate-500">Kode Sesi: <span id="res-session-code" class="font-mono font-bold text-blue-700">CPNS2026</span> • Real-time</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="copySessionCode()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Salin Kode Sesi</button>
-          <button type="button" onclick="goBackToLanding()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow transition">Peserta Baru / Ulangi</button>
+          <button type="button" onclick="copySessionCode()" class="btn-micro px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Salin Kode Sesi</button>
+          <button type="button" onclick="goBackToLanding()" class="btn-micro px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow">Peserta Baru / Ulangi</button>
         </div>
       </div>
 
-      <div id="my-result-card" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+      <div id="my-result-card" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm animate-zoom-in card-hover">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Hasil Pengerjaan Anda</p>
@@ -238,22 +345,22 @@
           <div id="my-res-status-badge" class="px-4 py-2 rounded-2xl font-extrabold text-sm bg-emerald-100 text-emerald-800">-</div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100">
+          <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100 card-hover">
             <div class="text-xs font-semibold text-blue-700">TWK (PG 65)</div>
             <div id="my-res-twk" class="text-2xl font-extrabold text-blue-950 mt-1">0</div>
             <div id="my-res-twk-ok" class="text-[11px] font-bold mt-1">-</div>
           </div>
-          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 card-hover">
             <div class="text-xs font-semibold text-indigo-700">TIU (PG 80)</div>
             <div id="my-res-tiu" class="text-2xl font-extrabold text-indigo-950 mt-1">0</div>
             <div id="my-res-tiu-ok" class="text-[11px] font-bold mt-1">-</div>
           </div>
-          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 card-hover">
             <div class="text-xs font-semibold text-emerald-700">TKP (PG 166)</div>
             <div id="my-res-tkp" class="text-2xl font-extrabold text-emerald-950 mt-1">0</div>
             <div id="my-res-tkp-ok" class="text-[11px] font-bold mt-1">-</div>
           </div>
-          <div class="p-4 rounded-2xl bg-slate-900 text-white">
+          <div class="p-4 rounded-2xl bg-slate-900 text-white card-hover">
             <div class="text-xs font-semibold text-slate-300">Total Skor</div>
             <div id="my-res-total" class="text-2xl font-extrabold mt-1">0</div>
             <div class="text-[11px] text-slate-400 mt-1">dari 550 maks</div>
@@ -261,7 +368,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden card-hover">
         <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-slate-900">Tabel Perbandingan Peserta (Leaderboard)</h3>
@@ -285,20 +392,27 @@
               </tr>
             </thead>
             <tbody id="leaderboard-body" class="divide-y divide-slate-100">
-              <tr><td colspan="9" class="px-5 py-8 text-center text-slate-400 text-sm">Belum ada hasil pada sesi ini.</td></tr>
+              <tr>
+                <td colspan="9" class="px-5 py-6">
+                  <div class="space-y-2.5">
+                    <div class="h-5 w-full skeleton-shimmer"></div>
+                    <div class="h-5 w-11/12 skeleton-shimmer"></div>
+                  </div>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 card-hover">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <h3 class="font-bold text-slate-900 text-lg">Kunci Jawaban & Pembahasan</h3>
           <div class="flex flex-wrap gap-2" id="review-filters">
-            <button type="button" onclick="setReviewFilter('ALL')" data-filter="ALL" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua</button>
-            <button type="button" onclick="setReviewFilter('TWK')" data-filter="TWK" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TWK</button>
-            <button type="button" onclick="setReviewFilter('TIU')" data-filter="TIU" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TIU</button>
-            <button type="button" onclick="setReviewFilter('TKP')" data-filter="TKP" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TKP</button>
+            <button type="button" onclick="setReviewFilter('ALL')" data-filter="ALL" class="btn-micro filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua</button>
+            <button type="button" onclick="setReviewFilter('TWK')" data-filter="TWK" class="btn-micro filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TWK</button>
+            <button type="button" onclick="setReviewFilter('TIU')" data-filter="TIU" class="btn-micro filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TIU</button>
+            <button type="button" onclick="setReviewFilter('TKP')" data-filter="TKP" class="btn-micro filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TKP</button>
           </div>
         </div>
         <div id="review-list" class="space-y-4"></div>
@@ -308,25 +422,25 @@
 
   <!-- PAUSE & SUBMIT MODALS -->
   <div id="pause-overlay" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-zoom-in">
       <h3 class="text-xl font-extrabold text-slate-900 mb-2">Ujian Dijeda</h3>
       <p class="text-sm text-slate-500 mb-6">Waktu sementara dihentikan.</p>
-      <button type="button" onclick="togglePause()" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">Lanjutkan Ujian</button>
+      <button type="button" onclick="togglePause()" class="btn-micro w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">Lanjutkan Ujian</button>
     </div>
   </div>
 
   <div id="submit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-fade">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-zoom-in">
       <h3 class="text-xl font-extrabold text-slate-900 mb-2">Kumpulkan Ujian Sekarang?</h3>
       <p class="text-sm text-slate-600 mb-6">Skor akan langsung disimpan ke Firestore dan tampil pada leaderboard sesi ini.</p>
       <div class="flex gap-3">
-        <button type="button" onclick="closeSubmitModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Batal</button>
-        <button id="btn-confirm-submit" type="button" onclick="submitExam()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">Ya, Kumpulkan</button>
+        <button type="button" onclick="closeSubmitModal()" class="btn-micro flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Batal</button>
+        <button id="btn-confirm-submit" type="button" onclick="submitExam()" class="btn-micro flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">Ya, Kumpulkan</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg animate-zoom-in"></div>
 
   <!-- FIREBASE MODULE -->
   <script type="module">
@@ -356,6 +470,13 @@
     const syncDot = document.getElementById('sync-dot');
     const syncText = document.getElementById('sync-text');
 
+    function showPackageSelect() {
+      const skel = document.getElementById('package-skeleton');
+      const sel = document.getElementById('input-package');
+      if (skel) skel.classList.add('hidden');
+      if (sel) sel.classList.remove('hidden');
+    }
+
     async function loadFirestorePackages() {
       const select = document.getElementById('input-package');
       if (!select) return;
@@ -380,6 +501,8 @@
         }
       } catch (err) {
         console.error('Gagal memuat paket:', err);
+      } finally {
+        showPackageSelect();
       }
     }
 
@@ -396,6 +519,7 @@
         cloudReady = false;
         if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
         if (syncText) syncText.textContent = 'Auth anonim gagal — cek Authorized domains';
+        showPackageSelect();
       }
     }
 
@@ -466,12 +590,20 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3000);
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
     function switchView(viewId) {
       ['view-landing', 'view-exam', 'view-results'].forEach(id => {
-        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+        const el = document.getElementById(id);
+        const match = id === viewId;
+        el.classList.toggle('hidden', !match);
+        if (match) {
+          el.classList.remove('animate-fade');
+          void el.offsetWidth;
+          el.classList.add('animate-fade');
+        }
       });
       const inExam = viewId === 'view-exam';
       document.getElementById('exam-header-controls').classList.toggle('hidden', !inExam);
@@ -514,7 +646,7 @@
 
         switchView('view-exam');
         buildNavGrids();
-        renderQuestion();
+        renderQuestion(true);
         startTimer();
       } finally {
         btn.disabled = false;
@@ -526,7 +658,7 @@
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = setInterval(() => {
         if (isPaused) return;
-        timerSeconds--;
+        timerSeconds = Math.max(0, timerSeconds - 1);
         const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
         const s = String(timerSeconds % 60).padStart(2, '0');
         document.getElementById('timer-display').textContent = `${m}:${s}`;
@@ -550,7 +682,8 @@
           b.type = 'button';
           b.dataset.idx = idx;
           b.textContent = idx + 1;
-          b.onclick = () => { currentIndex = idx; renderQuestion(); };
+          b.className = 'btn-micro h-8 rounded-lg text-xs font-bold border transition';
+          b.onclick = () => { currentIndex = idx; renderQuestion(true); };
           grid.appendChild(b);
         });
       });
@@ -579,49 +712,153 @@
       const pct = activeQuestions.length ? Math.round((answeredCount / activeQuestions.length) * 100) : 0;
       document.getElementById('progress-bar').style.width = `${pct}%`;
 
-      document.querySelectorAll('#grid-twk button, #grid-tiu button, #grid-tkp button').forEach(btn => {
+      document.querySelectorAll('[data-idx]').forEach(btn => {
         const idx = Number(btn.dataset.idx);
-        let cls = 'h-8 rounded-lg text-xs font-bold border transition ';
-        if (idx === currentIndex) cls += 'ring-2 ring-blue-600 bg-white text-blue-700 border-blue-600';
-        else if (doubts[idx]) cls += 'bg-amber-400 text-slate-950 border-amber-500';
-        else if (answers[idx] !== undefined) cls += 'bg-emerald-600 text-white border-emerald-600';
-        else cls += 'bg-slate-100 text-slate-700 border-slate-200';
-        btn.className = cls;
+        const isCurrent = idx === currentIndex;
+        const isDoubt = !!doubts[idx];
+        const isAnswered = answers[idx] !== undefined;
+
+        btn.className = 'btn-micro h-8 rounded-lg text-xs font-bold border ';
+        if (isCurrent) {
+          btn.className += 'bg-blue-700 text-white border-blue-700 ring-2 ring-blue-300 scale-105';
+        } else if (isDoubt) {
+          btn.className += 'bg-amber-100 text-amber-900 border-amber-300';
+        } else if (isAnswered) {
+          btn.className += 'bg-emerald-600 text-white border-emerald-600';
+        } else {
+          btn.className += 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+        }
       });
     }
 
-    function renderQuestion() {
+    function renderQuestion(withShimmer = false) {
       const q = activeQuestions[currentIndex];
       if (!q) return;
-      document.getElementById('q-number').textContent = currentIndex + 1;
-      document.getElementById('q-category-badge').textContent = (q.cat || 'TWK').toUpperCase();
-      document.getElementById('q-subtopic-badge').textContent = q.sub || '';
-      document.getElementById('q-text').textContent = q.q || '';
 
-      const optsEl = document.getElementById('q-options');
+      const card = document.getElementById('question-card');
+      const skel = document.getElementById('question-skeleton');
+      const qText = document.getElementById('q-text');
+      const optsWrap = document.getElementById('q-options');
+
+      if (withShimmer) {
+        skel.classList.remove('hidden');
+        qText.classList.add('hidden');
+        optsWrap.innerHTML = '<div class="h-12 w-full skeleton-shimmer"></div><div class="h-12 w-full skeleton-shimmer"></div>';
+        setTimeout(() => {
+          skel.classList.add('hidden');
+          qText.classList.remove('hidden');
+          fillQuestionContent(q, card, qText, optsWrap);
+        }, 120);
+      } else {
+        fillQuestionContent(q, card, qText, optsWrap);
+      }
+    }
+
+    function fillQuestionContent(q, card, qText, optsWrap) {
+      const cat = (q.cat || 'TWK').toUpperCase();
+      const badge = document.getElementById('q-category-badge');
+      badge.textContent = cat;
+      badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold ' + (
+        cat === 'TIU' ? 'bg-indigo-100 text-indigo-800' :
+        cat === 'TKP' ? 'bg-emerald-100 text-emerald-800' :
+        'bg-blue-100 text-blue-800'
+      );
+
+      document.getElementById('q-subtopic-badge').textContent = q.sub || '-';
+      document.getElementById('q-number').textContent = currentIndex + 1;
+
+      card.classList.remove('animate-zoom-in');
+      void card.offsetWidth;
+      card.classList.add('animate-zoom-in');
+
+      qText.textContent = q.q || q.question || '';
+
       const letters = ['A', 'B', 'C', 'D', 'E'];
-      optsEl.innerHTML = (q.opts || []).map((opt, i) => {
-        const active = answers[currentIndex] === i;
-        return `<button type="button" onclick="selectAnswer(${i})"
-          class="w-full text-left p-4 rounded-2xl border transition flex items-start gap-3 ${active ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 hover:bg-slate-50'}">
-          <span class="w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${active ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'}">${letters[i]}</span>
-          <span class="text-sm text-slate-800">${opt}</span>
-        </button>`;
-      }).join('');
+      const opts = q.opts || q.options || [];
+      optsWrap.innerHTML = '';
+
+      opts.forEach((opt, i) => {
+        const selected = answers[currentIndex] === i;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `opt-card w-full text-left p-4 rounded-2xl border flex items-center gap-3.5 text-sm font-medium ${
+          selected
+            ? 'bg-blue-50 border-blue-600 text-blue-950 ring-2 ring-blue-200 option-zoom'
+            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+        }`;
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+            selected ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'
+          }">${letters[i] || i + 1}</span>
+          <span class="leading-snug">${opt}</span>
+        `;
+        btn.onclick = () => selectOption(i);
+        optsWrap.appendChild(btn);
+      });
+
+      const isDoubt = !!doubts[currentIndex];
+      const doubtBtn = document.getElementById('btn-doubt');
+      doubtBtn.className = `btn-micro px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
+        isDoubt ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+      }`;
+      document.getElementById('doubt-label').textContent = isDoubt ? 'Ditandai Ragu' : 'Ragu-ragu';
 
       document.getElementById('btn-prev').disabled = currentIndex === 0;
       document.getElementById('btn-next').disabled = currentIndex === activeQuestions.length - 1;
       refreshNavColors();
     }
 
-    window.selectAnswer = (i) => { answers[currentIndex] = i; renderQuestion(); };
-    window.clearCurrentAnswer = () => { delete answers[currentIndex]; renderQuestion(); };
-    window.toggleDoubt = () => { doubts[currentIndex] = !doubts[currentIndex]; refreshNavColors(); };
-    window.prevQuestion = () => { if (currentIndex > 0) { currentIndex--; renderQuestion(); } };
-    window.nextQuestion = () => { if (currentIndex < activeQuestions.length - 1) { currentIndex++; renderQuestion(); } };
+    function selectOption(i) {
+      answers[currentIndex] = i;
+      renderQuestion(false);
+    }
 
-    window.openSubmitModal = () => document.getElementById('submit-modal').classList.remove('hidden');
-    window.closeSubmitModal = () => document.getElementById('submit-modal').classList.add('hidden');
+    window.clearCurrentAnswer = function() {
+      delete answers[currentIndex];
+      renderQuestion(false);
+      showToast('Jawaban dikosongkan');
+    };
+
+    window.toggleDoubt = function() {
+      doubts[currentIndex] = !doubts[currentIndex];
+      renderQuestion(false);
+    };
+
+    window.prevQuestion = function() {
+      if (currentIndex > 0) { currentIndex--; renderQuestion(true); }
+    };
+
+    window.nextQuestion = function() {
+      if (currentIndex < activeQuestions.length - 1) { currentIndex++; renderQuestion(true); }
+    };
+
+    window.openSubmitModal = function() {
+      document.getElementById('submit-modal').classList.remove('hidden');
+    };
+
+    window.closeSubmitModal = function() {
+      document.getElementById('submit-modal').classList.add('hidden');
+    };
+
+    function computeScores() {
+      let twk = 0, tiu = 0, tkp = 0;
+      activeQuestions.forEach((q, idx) => {
+        const ans = answers[idx];
+        if (ans === undefined) return;
+        const cat = (q.cat || 'TWK').toUpperCase();
+        if (cat === 'TKP') {
+          const scores = q.scores || [1, 2, 3, 4, 5];
+          tkp += Number(scores[ans] || 0);
+        } else if (cat === 'TIU') {
+          if (ans === q.ans) tiu += 5;
+        } else {
+          if (ans === q.ans) twk += 5;
+        }
+      });
+      const total = twk + tiu + tkp;
+      const passed = twk >= 65 && tiu >= 80 && tkp >= 166;
+      return { twk, tiu, tkp, total, passed };
+    }
 
     window.submitExam = async function() {
       if (isSubmitting) return;
@@ -634,45 +871,39 @@
         if (timerInterval) clearInterval(timerInterval);
         closeSubmitModal();
 
-        let twk = 0, tiu = 0, tkp = 0;
-        activeQuestions.forEach((q, idx) => {
-          const ans = answers[idx];
-          if (ans === undefined) return;
-          const cat = (q.cat || 'TWK').toUpperCase();
-          if (cat === 'TKP') tkp += Number(q.scores?.[ans] || 0);
-          else if (cat === 'TIU') tiu += (ans === Number(q.ans) ? 5 : 0);
-          else twk += (ans === Number(q.ans) ? 5 : 0);
-        });
-
-        const total = twk + tiu + tkp;
-        const passed = twk >= 65 && tiu >= 80 && tkp >= 166;
+        const scores = computeScores();
         const record = {
-          name: participantName,
+          name: participantName || 'Peserta',
           sessionCode,
           packageId: selectedPkgId,
-          twk, tiu, tkp, total, passed,
-          finishedAtLabel: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-          createdAt: Date.now()
+          ...scores,
+          submittedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
         };
 
         await window.cloudSaveResult(record);
 
         document.getElementById('my-result-card').classList.remove('hidden');
-        document.getElementById('my-res-name').textContent = participantName;
-        document.getElementById('my-res-twk').textContent = twk;
-        document.getElementById('my-res-tiu').textContent = tiu;
-        document.getElementById('my-res-tkp').textContent = tkp;
-        document.getElementById('my-res-total').textContent = total;
-        document.getElementById('my-res-status-badge').textContent = passed ? 'LULUS PASSING GRADE' : 'BELUM LULUS PG';
-        document.getElementById('my-res-twk-ok').textContent = twk >= 65 ? 'Lulus' : 'Kurang';
-        document.getElementById('my-res-tiu-ok').textContent = tiu >= 80 ? 'Lulus' : 'Kurang';
-        document.getElementById('my-res-tkp-ok').textContent = tkp >= 166 ? 'Lulus' : 'Kurang';
+        document.getElementById('my-res-name').textContent = record.name;
+        document.getElementById('my-res-twk').textContent = record.twk;
+        document.getElementById('my-res-tiu').textContent = record.tiu;
+        document.getElementById('my-res-tkp').textContent = record.tkp;
+        document.getElementById('my-res-total').textContent = record.total;
+
+        document.getElementById('my-res-twk-ok').textContent = record.twk >= 65 ? 'Memenuhi PG' : 'Belum PG';
+        document.getElementById('my-res-tiu-ok').textContent = record.tiu >= 80 ? 'Memenuhi PG' : 'Belum PG';
+        document.getElementById('my-res-tkp-ok').textContent = record.tkp >= 166 ? 'Memenuhi PG' : 'Belum PG';
+
+        const statusBadge = document.getElementById('my-res-status-badge');
+        statusBadge.textContent = record.passed ? 'LULUS PASSING GRADE' : 'BELUM LULUS PG';
+        statusBadge.className = `px-4 py-2 rounded-2xl font-extrabold text-sm ${
+          record.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+        }`;
 
         document.getElementById('res-session-code').textContent = sessionCode;
         switchView('view-results');
-        renderReview();
         window.cloudListenLeaderboard(sessionCode);
-        showToast('Hasil berhasil disimpan ke leaderboard!');
+        renderReview();
+        showToast('Hasil ujian berhasil disimpan.');
       } finally {
         isSubmitting = false;
         confirmBtn.disabled = false;
@@ -682,51 +913,91 @@
 
     window.renderLeaderboard = function(rows) {
       const tbody = document.getElementById('leaderboard-body');
-      document.getElementById('lb-count-badge').textContent = `${rows.length} Peserta`;
+      const badge = document.getElementById('lb-count-badge');
+      badge.textContent = `${rows.length} Peserta`;
+
       if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="9" class="px-5 py-8 text-center text-slate-400 text-sm">Belum ada hasil pada sesi ini.</td></tr>';
         return;
       }
-      tbody.innerHTML = rows.map((r, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-5 py-3 font-bold">${i + 1}</td>
-          <td class="px-5 py-3 font-semibold text-slate-900">${r.name || '-'}</td>
-          <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs">${r.packageId || '__default__'}</span></td>
-          <td class="px-5 py-3 text-center">${r.twk ?? 0}</td>
-          <td class="px-5 py-3 text-center">${r.tiu ?? 0}</td>
-          <td class="px-5 py-3 text-center">${r.tkp ?? 0}</td>
-          <td class="px-5 py-3 text-center font-extrabold text-blue-700">${r.total ?? 0}</td>
-          <td class="px-5 py-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${r.passed ? 'LULUS' : 'BELUM'}</span></td>
-          <td class="px-5 py-3 text-xs text-slate-500">${r.finishedAtLabel || '-'}</td>
+
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr class="hover:bg-blue-50/50 transition-colors animate-fade">
+          <td class="px-5 py-3.5 font-bold text-slate-500">${idx + 1}</td>
+          <td class="px-5 py-3.5 font-bold text-slate-900">${r.name || '-'}</td>
+          <td class="px-5 py-3.5 font-mono text-xs text-slate-600">${r.packageId || '__default__'}</td>
+          <td class="px-5 py-3.5 text-center font-semibold text-blue-800">${r.twk ?? 0}</td>
+          <td class="px-5 py-3.5 text-center font-semibold text-indigo-800">${r.tiu ?? 0}</td>
+          <td class="px-5 py-3.5 text-center font-semibold text-emerald-800">${r.tkp ?? 0}</td>
+          <td class="px-5 py-3.5 text-center font-extrabold text-slate-900">${r.total ?? 0}</td>
+          <td class="px-5 py-3.5 text-center">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              r.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+            }">${r.passed ? 'Lulus PG' : 'Belum PG'}</span>
+          </td>
+          <td class="px-5 py-3.5 text-xs text-slate-500">${r.submittedAt || '-'}</td>
         </tr>
       `).join('');
     };
 
-    window.setReviewFilter = (cat) => { reviewFilter = cat; renderReview(); };
+    window.setReviewFilter = function(filter) {
+      reviewFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = `btn-micro filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold ${
+          active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+      });
+      renderReview();
+    };
 
     function renderReview() {
-      const list = document.getElementById('review-list');
-      const letters = ['A', 'B', 'C', 'D', 'E'];
-      const filtered = activeQuestions.filter(q => reviewFilter === 'ALL' || (q.cat || 'TWK').toUpperCase() === reviewFilter);
-      list.innerHTML = filtered.map((q, i) => {
-        const ansKey = (q.cat || 'TWK').toUpperCase() === 'TKP' ? 'Skor 1–5' : `Kunci: ${letters[q.ans] ?? '-'}`;
-        return `<div class="p-4 rounded-2xl border border-slate-200 space-y-1.5">
-          <div class="text-xs font-bold text-slate-500">#${q.order || i + 1} • [${q.cat || 'TWK'}] • ${ansKey}</div>
-          <div class="text-sm font-semibold text-slate-900">${q.q}</div>
-          <div class="text-xs text-slate-600">${q.exp || ''}</div>
-        </div>`;
+      const wrap = document.getElementById('review-list');
+      const items = activeQuestions
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => reviewFilter === 'ALL' || (q.cat || 'TWK').toUpperCase() === reviewFilter);
+
+      if (!items.length) {
+        wrap.innerHTML = '<p class="text-sm text-slate-400">Tidak ada soal pada kategori ini.</p>';
+        return;
+      }
+
+      wrap.innerHTML = items.map(({ q, idx }) => {
+        const userAns = answers[idx];
+        const opts = q.opts || q.options || [];
+        const userLabel = userAns !== undefined ? (opts[userAns] || `Opsi ${userAns + 1}`) : 'Tidak dijawab';
+        const keyLabel = q.ans !== undefined ? (opts[q.ans] || `Opsi ${q.ans + 1}`) : 'Skor bertingkat (TKP)';
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 card-hover animate-fade">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-blue-800">No. ${idx + 1} • ${(q.cat || 'TWK').toUpperCase()}</span>
+              <span class="text-xs text-slate-500">${q.sub || ''}</span>
+            </div>
+            <p class="text-sm font-semibold text-slate-900 mb-2">${q.q || q.question || ''}</p>
+            <p class="text-xs text-slate-600">Jawaban Anda: <strong>${userLabel}</strong> • Kunci: <strong class="text-emerald-700">${keyLabel}</strong></p>
+            ${q.exp ? `<p class="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">${q.exp}</p>` : ''}
+          </div>
+        `;
       }).join('');
     }
 
-    window.showLeaderboardOnly = () => {
-      sessionCode = (document.getElementById('input-session').value || 'CPNS2026').trim().toUpperCase();
+    window.showLeaderboardOnly = function() {
+      sessionCode = (document.getElementById('input-session')?.value || sessionCode || 'CPNS2026').trim().toUpperCase();
       document.getElementById('res-session-code').textContent = sessionCode;
       switchView('view-results');
       window.cloudListenLeaderboard(sessionCode);
+      renderReview();
     };
 
-    window.goBackToLanding = () => switchView('view-landing');
-    window.copySessionCode = () => { navigator.clipboard?.writeText(sessionCode); showToast('Kode sesi disalin.'); };
+    window.copySessionCode = function() {
+      navigator.clipboard?.writeText(sessionCode);
+      showToast(`Kode sesi ${sessionCode} disalin.`);
+    };
+
+    window.goBackToLanding = function() {
+      if (timerInterval) clearInterval(timerInterval);
+      switchView('view-landing');
+    };
   </script>
 </body>
 </html>
