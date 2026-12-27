@@ -5,195 +5,314 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Panel — Tryout SKD CPNS 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>body { font-family: 'Inter', sans-serif; }</style>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Zoom In, Fade & Shimmer Keyframes */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes shimmerMove {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+
+    .animate-fade { animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .animate-zoom-in { animation: zoomIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    /* Skeleton Shimmer */
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #e2e8f0 0%, #f8fafc 45%, #e2e8f0 90%);
+      background-size: 220% 100%;
+      animation: shimmerMove 1.35s ease-in-out infinite;
+      border-radius: 0.75rem;
+    }
+
+    /* Card Hover Micro-Interaction */
+    .card-hover {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.24s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.14);
+      border-color: #93c5fd;
+    }
+
+    /* Button Animation */
+    .btn-micro {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s ease,
+                  background-color 0.18s ease,
+                  border-color 0.18s ease;
+      will-change: transform;
+    }
+    .btn-micro::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.35) 0%, transparent 65%);
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+    .btn-micro:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+    }
+    .btn-micro:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+    .btn-micro:active:not(:disabled)::after {
+      opacity: 1;
+      transform: scale(1.6);
+      transition: 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-fade, .animate-zoom-in, .skeleton-shimmer, .card-hover, .btn-micro {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+  <!-- TOP NAVBAR -->
+  <header class="bg-slate-900/95 backdrop-blur text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-xs">ADM</div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold leading-tight">Admin Tryout SKD CPNS 2026</h1>
-          <p class="text-[11px] text-slate-300">Kelola Paket &amp; Bank Soal (Maks. 110 Soal/Paket)</p>
+      <div class="flex items-center gap-3 min-w-0 group">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-sm shadow-inner shrink-0 transition-transform duration-200 group-hover:scale-110">
+          ADM
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Admin Panel — Tryout SKD CPNS 2026</h1>
+          <p class="text-[11px] text-slate-300 truncate">Kelola Paket Soal TWK, TIU & TKP • Real-Time Firestore</p>
         </div>
       </div>
+
       <div class="flex items-center gap-2">
-        <a href="index.html" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">Halaman Peserta</a>
-        <button id="btn-logout" onclick="handleLogout()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Keluar</button>
+        <div id="sync-status-pill" class="hidden sm:inline-flex items-center gap-2 text-xs text-slate-200 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
+          <span id="sync-text">Menghubungkan...</span>
+        </div>
+        <a href="index.html" class="btn-micro px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow">
+          Kembali ke Ujian
+        </a>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- LOGIN VIEW -->
-    <section id="view-login" class="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm mt-8">
-      <h2 class="text-xl font-extrabold text-slate-900 mb-1">Login Admin</h2>
-      <p class="text-xs text-slate-500 mb-6">Masuk menggunakan akun Email/Password yang sudah didaftarkan di Firebase Authentication.</p>
-      <form onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Admin</label>
-          <input id="login-email" type="email" required placeholder="admin@email.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-          <input id="login-pass" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600" />
-        </div>
-        <p id="login-err" class="hidden text-xs text-rose-600 font-semibold"></p>
-        <button type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition">Masuk Dashboard Admin</button>
-      </form>
-    </section>
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- DASHBOARD VIEW -->
-    <section id="view-dashboard" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- LEFT: PACKAGE MANAGEMENT -->
-        <div class="lg:col-span-4 space-y-4">
-          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
-            <h3 class="font-bold text-slate-900 text-sm mb-3">Buat Paket Soal Baru</h3>
-            <form onsubmit="handleCreatePackage(event)" class="space-y-3">
-              <input id="pkg-id" type="text" required placeholder="ID Paket (cth: paket-2)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-blue-600" />
-              <input id="pkg-title" type="text" required placeholder="Nama Paket (cth: Paket 2 — SKD 2026)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-600" />
-              <textarea id="pkg-desc" rows="2" placeholder="Deskripsi singkat (opsional)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-600"></textarea>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">+ Tambah Paket</button>
-            </form>
-          </div>
-
-          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
-            <h3 class="font-bold text-slate-900 text-sm mb-3">Daftar Paket</h3>
-            <div id="pkg-list" class="space-y-2 text-xs text-slate-500">Memuat paket...</div>
-          </div>
-        </div>
-
-        <!-- RIGHT: QUESTION MANAGEMENT -->
-        <div class="lg:col-span-8 space-y-4">
-          <div id="no-pkg-selected" class="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center text-slate-400 text-sm">
-            Pilih salah satu paket di sebelah kiri untuk menambah, mengunggah file, mengimpor kode JSON, atau melihat daftar soal.
-          </div>
-
-          <div id="pkg-editor" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-              <div>
-                <h3 id="editor-pkg-title" class="font-extrabold text-slate-900 text-base">-</h3>
-                <p id="editor-pkg-meta" class="text-xs text-slate-500">ID: - • 0 / 110 soal</p>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="switchEditorTab('single')" id="tab-single" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Input Satuan</button>
-                <button onclick="switchEditorTab('file')" id="tab-file" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Upload File (.json/.csv)</button>
-                <button onclick="switchEditorTab('import')" id="tab-import" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Kode JSON Massal</button>
-              </div>
-            </div>
-
-            <!-- SINGLE QUESTION FORM -->
-            <div id="panel-single" class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
-              <form onsubmit="handleAddQuestion(event)" class="space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomor Urut</label>
-                    <input id="q-order" type="number" min="1" max="110" required value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori</label>
-                    <select id="q-cat" onchange="toggleScoreMode()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
-                      <option value="TWK">TWK</option>
-                      <option value="TIU">TIU</option>
-                      <option value="TKP">TKP</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Subtopik</label>
-                    <input id="q-sub" type="text" required placeholder="Nasionalisme / Silogisme" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Teks Soal</label>
-                  <textarea id="q-text" rows="3" required placeholder="Tulis pertanyaan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input id="opt-0" type="text" required placeholder="Opsi A" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  <input id="opt-1" type="text" required placeholder="Opsi B" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  <input id="opt-2" type="text" required placeholder="Opsi C" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  <input id="opt-3" type="text" required placeholder="Opsi D" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  <input id="opt-4" type="text" required placeholder="Opsi E" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:col-span-2" />
-                </div>
-                <div id="ans-wrapper">
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Kunci Jawaban (TWK/TIU)</label>
-                  <select id="q-ans" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
-                    <option value="0">A</option>
-                    <option value="1">B</option>
-                    <option value="2">C</option>
-                    <option value="3">D</option>
-                    <option value="4">E</option>
-                  </select>
-                </div>
-                <div id="scores-wrapper" class="hidden">
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Bobot Skor TKP (A, B, C, D, E — angka 1–5 dipisah koma)</label>
-                  <input id="q-scores" type="text" value="1,2,3,4,5" placeholder="Contoh: 2,5,3,1,4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Pembahasan</label>
-                  <textarea id="q-exp" rows="2" required placeholder="Penjelasan singkat jawaban..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
-                </div>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Simpan Soal ke Paket</button>
-              </form>
-            </div>
-
-            <!-- UPLOAD FILE PANEL (.json / .csv) -->
-            <div id="panel-file" class="hidden bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-              <div class="space-y-1">
-                <h4 class="text-sm font-bold text-slate-900">Unggah File Bank Soal (Maks. 110 Soal/Paket)</h4>
-                <p class="text-xs text-slate-600">
-                  Pilih file <strong>.json</strong> (array soal) atau <strong>.csv</strong> dengan header:
-                  <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">order,cat,sub,q,optA,optB,optC,optD,optE,ans,scores,exp</code>
-                </p>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-3">
-                <input id="file-upload" type="file" accept=".json,.csv,application/json,text/csv"
-                  onchange="handleFileSelected(event)"
-                  class="block flex-1 text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
-                <button type="button" onclick="downloadJsonTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Unduh Template JSON</button>
-                <button type="button" onclick="downloadCsvTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Unduh Template CSV</button>
-              </div>
-
-              <div id="file-preview-box" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span id="file-preview-summary" class="font-bold text-slate-800">-</span>
-                  <button type="button" onclick="commitUploadedFile()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Import File ke Paket</button>
-                </div>
-                <pre id="file-preview-json" class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] max-h-48 overflow-auto"></pre>
-              </div>
-            </div>
-
-            <!-- IMPORT JSON CODE PANEL -->
-            <div id="panel-import" class="hidden bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <p class="text-xs text-slate-600">Tempel kode array JSON berisi soal (maks. 110 soal/paket; idealnya 30 TWK + 35 TIU + 45 TKP):</p>
-              <pre class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] overflow-x-auto">[
-  { "order": 1, "cat": "TWK", "sub": "Pancasila", "q": "Teks...", "opts": ["A","B","C","D","E"], "ans": 0, "exp": "Bahasan..." },
-  { "order": 66, "cat": "TKP", "sub": "Pelayanan", "q": "Teks...", "opts": ["A","B","C","D","E"], "scores": [2,5,3,1,4], "exp": "Bahasan..." }
-]</pre>
-              <textarea id="json-input" rows="8" placeholder="Paste kode JSON array di sini..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
-              <button onclick="handleBulkImport()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">Import Semua Soal</button>
-            </div>
-
-            <!-- EXISTING QUESTIONS LIST -->
-            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
-              <h4 class="font-bold text-slate-900 text-sm mb-3">Daftar Soal di Paket Ini</h4>
-              <div id="questions-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1 text-xs"></div>
-            </div>
-          </div>
-        </div>
+    <!-- STATS BAR -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 animate-fade">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm card-hover">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Paket</p>
+        <p id="stat-packages" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-blue-50 rounded-2xl border border-blue-100 p-4 shadow-sm card-hover">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Soal TWK (Aktif)</p>
+        <p id="stat-twk" class="text-2xl font-extrabold text-blue-950 mt-1">0</p>
+      </div>
+      <div class="bg-indigo-50 rounded-2xl border border-indigo-100 p-4 shadow-sm card-hover">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Soal TIU (Aktif)</p>
+        <p id="stat-tiu" class="text-2xl font-extrabold text-indigo-950 mt-1">0</p>
+      </div>
+      <div class="bg-emerald-50 rounded-2xl border border-emerald-100 p-4 shadow-sm card-hover">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Soal TKP (Aktif)</p>
+        <p id="stat-tkp" class="text-2xl font-extrabold text-emerald-950 mt-1">0</p>
       </div>
     </section>
+
+    <!-- GRID: SIDEBAR PAKET & DAFTAR SOAL -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- SIDEBAR: DAFTAR PAKET -->
+      <aside class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm card-hover lg:sticky lg:top-20 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-slate-900 text-base">Daftar Paket Soal</h2>
+            <p class="text-xs text-slate-500">Pilih paket untuk mengelola isinya.</p>
+          </div>
+          <button type="button" onclick="openPackageModal()" class="btn-micro px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow">
+            + Paket
+          </button>
+        </div>
+
+        <!-- Skeleton Paket -->
+        <div id="packages-skeleton" class="space-y-2.5">
+          <div class="h-16 w-full skeleton-shimmer"></div>
+          <div class="h-16 w-full skeleton-shimmer"></div>
+          <div class="h-16 w-full skeleton-shimmer"></div>
+        </div>
+
+        <!-- List Paket -->
+        <div id="packages-list" class="hidden space-y-2.5 max-h-[520px] overflow-y-auto custom-scroll pr-1"></div>
+      </aside>
+
+      <!-- MAIN: KELOLA SOAL -->
+      <section class="lg:col-span-8 space-y-4">
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm card-hover">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Paket Terpilih</p>
+              <h2 id="active-pkg-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Belum ada paket dipilih</h2>
+              <p id="active-pkg-meta" class="text-xs text-slate-500 mt-0.5 font-mono">-</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-add-question" type="button" onclick="openQuestionModal()" disabled
+                class="btn-micro px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-bold shadow">
+                + Tambah Soal
+              </button>
+              <button id="btn-toggle-pkg" type="button" onclick="toggleActivePackage()" disabled
+                class="btn-micro px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 text-xs font-semibold">
+                Nonaktifkan
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter & Search -->
+          <div class="pt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="cat-filters">
+              <button type="button" data-cat="ALL" onclick="setCatFilter('ALL')" class="btn-micro cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua</button>
+              <button type="button" data-cat="TWK" onclick="setCatFilter('TWK')" class="btn-micro cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TWK</button>
+              <button type="button" data-cat="TIU" onclick="setCatFilter('TIU')" class="btn-micro cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TIU</button>
+              <button type="button" data-cat="TKP" onclick="setCatFilter('TKP')" class="btn-micro cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">TKP</button>
+            </div>
+            <input id="search-input" type="text" oninput="renderQuestions()" placeholder="Cari teks soal atau subtopik..."
+              class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-xs transition" />
+          </div>
+        </div>
+
+        <!-- Skeleton Soal -->
+        <div id="questions-skeleton" class="hidden space-y-3">
+          <div class="h-28 w-full skeleton-shimmer"></div>
+          <div class="h-28 w-full skeleton-shimmer"></div>
+          <div class="h-28 w-full skeleton-shimmer"></div>
+        </div>
+
+        <!-- List Soal -->
+        <div id="questions-list" class="space-y-3"></div>
+      </section>
+    </div>
   </main>
 
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg"></div>
+  <!-- MODAL TAMBAH/EDIT PAKET -->
+  <div id="package-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl animate-zoom-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Buat Paket Soal Baru</h3>
+        <button type="button" onclick="closePackageModal()" class="btn-micro w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">×</button>
+      </div>
+      <form onsubmit="handleSavePackage(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ID Paket (tanpa spasi) <span class="text-rose-500">*</span></label>
+          <input id="pkg-id-input" type="text" required placeholder="Contoh: paket-2"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Judul Paket <span class="text-rose-500">*</span></label>
+          <input id="pkg-title-input" type="text" required placeholder="Contoh: Paket Tryout Nasional #2"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm" />
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closePackageModal()" class="btn-micro flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Batal</button>
+          <button type="submit" class="btn-micro flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow">Simpan Paket</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
+  <!-- MODAL TAMBAH/EDIT SOAL -->
+  <div id="question-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl animate-zoom-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="q-modal-title" class="text-lg font-extrabold text-slate-900">Tambah Soal Baru</h3>
+        <button type="button" onclick="closeQuestionModal()" class="btn-micro w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">×</button>
+      </div>
+      <form onsubmit="handleSaveQuestion(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+            <select id="q-cat-input" onchange="toggleScoreMode()"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm bg-white">
+              <option value="TWK">TWK</option>
+              <option value="TIU">TIU</option>
+              <option value="TKP">TKP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Subtopik</label>
+            <input id="q-sub-input" type="text" placeholder="Contoh: Nasionalisme / Silogisme"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Pertanyaan <span class="text-rose-500">*</span></label>
+          <textarea id="q-text-input" required rows="3" placeholder="Tulis pertanyaan di sini..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm"></textarea>
+        </div>
+
+        <div class="space-y-2.5">
+          <p class="text-xs font-bold text-slate-700">Pilihan Jawaban (A–E)</p>
+          <div id="options-inputs" class="space-y-2"></div>
+        </div>
+
+        <div id="single-ans-wrap">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kunci Jawaban Benar (Benar = 5 poin)</label>
+          <select id="q-ans-input"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm bg-white">
+            <option value="0">A</option>
+            <option value="1">B</option>
+            <option value="2">C</option>
+            <option value="3">D</option>
+            <option value="4">E</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Pembahasan</label>
+          <textarea id="q-exp-input" rows="2" placeholder="Penjelasan singkat jawaban..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm"></textarea>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeQuestionModal()" class="btn-micro flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Batal</button>
+          <button id="btn-save-q" type="submit" class="btn-micro flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">Simpan Soal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg animate-zoom-in"></div>
+
+  <!-- FIREBASE + ADMIN LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, addDoc, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyA2HzJZJBbpVSGjHWQx64SQwKwcDFWyVAw",
@@ -206,344 +325,339 @@
     };
 
     const appId = "lubstudio-cpns-2026";
-    const MAX_QUESTIONS = 110;
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    let selectedPkg = null;
-    let parsedFileQuestions = [];
+    let packages = [];
+    let activePkgId = null;
+    let questions = [];
+    let editingQuestionId = null;
+    let catFilter = 'ALL';
+
+    const syncDot = document.getElementById('sync-dot');
+    const syncText = document.getElementById('sync-text');
 
     function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 3200);
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    onAuthStateChanged(auth, (user) => {
-      if (user && !user.isAnonymous) {
-        document.getElementById('view-login').classList.add('hidden');
-        document.getElementById('view-dashboard').classList.remove('hidden');
-        document.getElementById('btn-logout').classList.remove('hidden');
-        loadPackages();
-      } else {
-        document.getElementById('view-login').classList.remove('hidden');
-        document.getElementById('view-dashboard').classList.add('hidden');
-        document.getElementById('btn-logout').classList.add('hidden');
-      }
-    });
-
-    window.handleLogin = async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim();
-      const pass = document.getElementById('login-pass').value;
-      const errEl = document.getElementById('login-err');
-      errEl.classList.add('hidden');
+    async function init() {
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        showToast('Login admin berhasil!');
-      } catch (err) {
-        errEl.textContent = 'Login gagal: ' + err.message;
-        errEl.classList.remove('hidden');
-      }
-    };
-
-    window.handleLogout = async () => { await signOut(auth); };
-
-    window.handleCreatePackage = async (e) => {
-      e.preventDefault();
-      const rawId = document.getElementById('pkg-id').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-      const title = document.getElementById('pkg-title').value.trim();
-      const desc = document.getElementById('pkg-desc').value.trim();
-      if (!rawId || !title) return;
-      try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', rawId), {
-          title, description: desc, isActive: true, questionCount: 0, createdAt: Date.now()
-        });
-        document.getElementById('pkg-id').value = '';
-        document.getElementById('pkg-title').value = '';
-        document.getElementById('pkg-desc').value = '';
-        showToast(`Paket "${title}" berhasil dibuat!`);
+        await signInAnonymously(auth);
+        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        syncText.textContent = 'Terhubung ke Firestore';
         await loadPackages();
-        await selectPackage(rawId, title);
       } catch (err) {
-        showToast('Gagal membuat paket: ' + err.message);
+        console.error(err);
+        syncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        syncText.textContent = 'Gagal terhubung Firestore';
+        document.getElementById('packages-skeleton').classList.add('hidden');
+        document.getElementById('packages-list').classList.remove('hidden');
       }
-    };
+    }
 
     async function loadPackages() {
-      const el = document.getElementById('pkg-list');
-      try {
-        const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'packages'));
-        const list = [];
-        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      document.getElementById('packages-skeleton').classList.remove('hidden');
+      document.getElementById('packages-list').classList.add('hidden');
 
-        if (!list.length) {
-          el.innerHTML = '<p class="text-slate-400">Belum ada paket tambahan di Firestore.</p>';
-          return;
-        }
-        el.innerHTML = list.map(p => `
-          <div onclick="selectPackage('${p.id}', '${String(p.title).replace(/'/g, "\\'")}')"
-            class="p-3 rounded-xl border cursor-pointer transition ${selectedPkg?.id === p.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
-            <div class="font-bold text-slate-900">${p.title}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">ID: <span class="font-mono">${p.id}</span> • ${p.questionCount || 0} / 110 soal</div>
-          </div>
-        `).join('');
-      } catch (err) {
-        el.innerHTML = `<p class="text-rose-600">Gagal memuat paket: ${err.message}</p>`;
+      const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'packages'));
+      packages = [];
+      snap.forEach(d => packages.push({ id: d.id, ...d.data() }));
+      packages.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      document.getElementById('stat-packages').textContent = packages.length;
+      document.getElementById('packages-skeleton').classList.add('hidden');
+      document.getElementById('packages-list').classList.remove('hidden');
+
+      renderPackages();
+
+      if (!activePkgId && packages.length > 0) {
+        selectPackage(packages[0].id);
+      } else if (activePkgId && packages.some(p => p.id === activePkgId)) {
+        selectPackage(activePkgId);
       }
     }
 
-    window.selectPackage = async (id, title) => {
-      selectedPkg = { id, title };
-      document.getElementById('no-pkg-selected').classList.add('hidden');
-      document.getElementById('pkg-editor').classList.remove('hidden');
-      document.getElementById('editor-pkg-title').textContent = title;
-      await loadPackages();
-      await loadQuestions();
-    };
-
-    async function loadQuestions() {
-      if (!selectedPkg) return;
-      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
-      const snap = await getDocs(colRef);
-      const list = [];
-      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-      list.sort((a, b) => (a.order || 0) - (b.order || 0));
-
-      const catCount = { TWK: 0, TIU: 0, TKP: 0 };
-      list.forEach(q => { catCount[q.cat] = (catCount[q.cat] || 0) + 1; });
-
-      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id), { questionCount: list.length }, { merge: true });
-      document.getElementById('editor-pkg-meta').textContent =
-        `ID: ${selectedPkg.id} • ${list.length} / 110 soal (TWK ${catCount.TWK}/30 • TIU ${catCount.TIU}/35 • TKP ${catCount.TKP}/45)`;
-      document.getElementById('q-order').value = Math.min(MAX_QUESTIONS, list.length + 1);
-
-      const listEl = document.getElementById('questions-list');
-      if (!list.length) {
-        listEl.innerHTML = '<p class="text-slate-400">Belum ada soal pada paket ini.</p>';
+    function renderPackages() {
+      const wrap = document.getElementById('packages-list');
+      if (!packages.length) {
+        wrap.innerHTML = '<div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">Belum ada paket. Klik <strong>+ Paket</strong> untuk memulai.</div>';
         return;
       }
-      listEl.innerHTML = list.map(q => `
-        <div class="p-3 rounded-xl border border-slate-200 flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <span class="font-bold text-slate-900">#${q.order} [${q.cat}]</span>
-            <span class="text-slate-500 ml-1">${q.sub || ''}</span>
-            <p class="text-slate-700 mt-0.5 truncate">${q.q}</p>
+
+      wrap.innerHTML = packages.map(p => {
+        const selected = p.id === activePkgId;
+        const active = p.isActive !== false;
+        return `
+          <div onclick="selectPackage('${p.id}')" class="cursor-pointer p-3.5 rounded-2xl border card-hover animate-fade ${
+            selected ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-100' : 'bg-white border-slate-200'
+          }">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-slate-900 truncate">${p.title || p.id}</p>
+                <p class="text-[11px] font-mono text-slate-500 truncate">${p.id} • ${p.questionCount || 0} soal</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+              }">${active ? 'Aktif' : 'Nonaktif'}</span>
+            </div>
           </div>
-          <button onclick="deleteQuestion('${q.id}')" class="text-rose-600 hover:underline text-[11px] font-bold shrink-0">Hapus</button>
+        `;
+      }).join('');
+    }
+
+    window.selectPackage = async function(pkgId) {
+      activePkgId = pkgId;
+      renderPackages();
+
+      const pkg = packages.find(p => p.id === pkgId);
+      if (!pkg) return;
+
+      document.getElementById('active-pkg-title').textContent = pkg.title || pkg.id;
+      document.getElementById('active-pkg-meta').textContent = `ID: ${pkg.id} • Status: ${pkg.isActive !== false ? 'Aktif' : 'Nonaktif'}`;
+      document.getElementById('btn-add-question').disabled = false;
+      document.getElementById('btn-toggle-pkg').disabled = false;
+      document.getElementById('btn-toggle-pkg').textContent = pkg.isActive !== false ? 'Nonaktifkan' : 'Aktifkan';
+
+      await loadQuestions(pkgId);
+    };
+
+    async function loadQuestions(pkgId) {
+      document.getElementById('questions-skeleton').classList.remove('hidden');
+      document.getElementById('questions-list').innerHTML = '';
+
+      const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'packages', pkgId, 'questions'));
+      questions = [];
+      snap.forEach(d => questions.push({ id: d.id, ...d.data() }));
+      questions.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      const countTWK = questions.filter(q => (q.cat || 'TWK').toUpperCase() === 'TWK').length;
+      const countTIU = questions.filter(q => (q.cat || '').toUpperCase() === 'TIU').length;
+      const countTKP = questions.filter(q => (q.cat || '').toUpperCase() === 'TKP').length;
+      document.getElementById('stat-twk').textContent = countTWK;
+      document.getElementById('stat-tiu').textContent = countTIU;
+      document.getElementById('stat-tkp').textContent = countTKP;
+
+      document.getElementById('questions-skeleton').classList.add('hidden');
+      renderQuestions();
+    }
+
+    window.setCatFilter = function(cat) {
+      catFilter = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = `btn-micro cat-btn px-3 py-1.5 rounded-xl text-xs font-bold ${
+          active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+      });
+      renderQuestions();
+    };
+
+    window.renderQuestions = function() {
+      const wrap = document.getElementById('questions-list');
+      const query = (document.getElementById('search-input').value || '').toLowerCase();
+
+      const filtered = questions.filter(q => {
+        const matchCat = catFilter === 'ALL' || (q.cat || 'TWK').toUpperCase() === catFilter;
+        const matchQuery = !query ||
+          (q.q || '').toLowerCase().includes(query) ||
+          (q.sub || '').toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">Belum ada soal yang cocok.</div>';
+        return;
+      }
+
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      wrap.innerHTML = filtered.map((q, i) => {
+        const cat = (q.cat || 'TWK').toUpperCase();
+        const badgeCls = cat === 'TIU' ? 'bg-indigo-100 text-indigo-800' : cat === 'TKP' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800';
+        const keyInfo = cat === 'TKP'
+          ? `Skor: ${(q.scores || [1,2,3,4,5]).join(', ')}`
+          : `Kunci: ${letters[q.ans] || 'A'}`;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm card-hover animate-fade">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-400">#${q.order || i + 1}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${badgeCls}">${cat}</span>
+                <span class="text-xs text-slate-500 font-medium">${q.sub || '-'}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono bg-slate-100 text-slate-700 px-2 py-1 rounded-lg">${keyInfo}</span>
+                <button type="button" onclick="editQuestion('${q.id}')" class="btn-micro px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Edit</button>
+                <button type="button" onclick="deleteQuestion('${q.id}')" class="btn-micro px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold">Hapus</button>
+              </div>
+            </div>
+            <p class="text-sm font-medium text-slate-800 leading-relaxed mb-3 whitespace-pre-line">${q.q || ''}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600">
+              ${(q.opts || []).map((opt, idx) => `
+                <div class="px-2.5 py-1.5 rounded-lg border ${cat !== 'TKP' && idx === q.ans ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold' : 'bg-slate-50 border-slate-100'}">
+                  <strong>${letters[idx]}.</strong> ${opt} ${cat === 'TKP' && q.scores ? `<span class="text-emerald-700 font-bold">[${q.scores[idx]}]</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            ${q.exp ? `<p class="text-xs text-slate-500 mt-3 pt-2.5 border-t border-slate-100"><strong>Pembahasan:</strong> ${q.exp}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.openPackageModal = function() {
+      document.getElementById('pkg-id-input').value = '';
+      document.getElementById('pkg-title-input').value = '';
+      document.getElementById('package-modal').classList.remove('hidden');
+    };
+    window.closePackageModal = function() {
+      document.getElementById('package-modal').classList.add('hidden');
+    };
+
+    window.handleSavePackage = async function(e) {
+      e.preventDefault();
+      const rawId = document.getElementById('pkg-id-input').value.trim().toLowerCase().replace(/\s+/g, '-');
+      const title = document.getElementById('pkg-title-input').value.trim();
+      if (!rawId || !title) return;
+
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', rawId), {
+        title,
+        isActive: true,
+        questionCount: 0,
+        createdAt: Date.now()
+      }, { merge: true });
+
+      closePackageModal();
+      activePkgId = rawId;
+      await loadPackages();
+      showToast(`Paket "${rawId}" berhasil disimpan.`);
+    };
+
+    window.toggleActivePackage = async function() {
+      const pkg = packages.find(p => p.id === activePkgId);
+      if (!pkg) return;
+      const next = pkg.isActive === false;
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', pkg.id), { isActive: next });
+      await loadPackages();
+      showToast(next ? 'Paket diaktifkan.' : 'Paket dinonaktifkan.');
+    };
+
+    function buildOptionInputs(opts = ['', '', '', '', ''], scores = [1, 2, 3, 4, 5]) {
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const isTKP = document.getElementById('q-cat-input').value === 'TKP';
+      document.getElementById('options-inputs').innerHTML = letters.map((l, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-9 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${l}</span>
+          <input id="opt-text-${i}" type="text" required value="${(opts[i] || '').replace(/"/g, '&quot;')}" placeholder="Teks opsi ${l}"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm" />
+          <input id="opt-score-${i}" type="number" min="1" max="5" value="${scores[i] ?? (i + 1)}"
+            class="${isTKP ? '' : 'hidden'} w-16 px-2 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-center text-sm font-bold text-emerald-900" title="Skor TKP (1-5)" />
         </div>
       `).join('');
     }
 
-    window.deleteQuestion = async (qid) => {
-      if (!selectedPkg || !confirm('Hapus soal ini?')) return;
-      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions', qid));
-      showToast('Soal dihapus.');
-      loadQuestions();
-    };
-
-    window.toggleScoreMode = () => {
-      const cat = document.getElementById('q-cat').value;
-      document.getElementById('ans-wrapper').classList.toggle('hidden', cat === 'TKP');
-      document.getElementById('scores-wrapper').classList.toggle('hidden', cat !== 'TKP');
-    };
-
-    window.switchEditorTab = (tab) => {
-      ['single', 'file', 'import'].forEach(t => {
-        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`tab-${t}`).className = t === tab
-          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
-          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
-      });
-    };
-
-    function normalizeQuestionsArray(arr) {
-      if (!Array.isArray(arr) || !arr.length) throw new Error('Data soal kosong atau bukan array.');
-      return arr.map((item, idx) => {
-        const cat = String(item.cat || 'TWK').toUpperCase();
-        const opts = Array.isArray(item.opts) ? item.opts.slice(0, 5) : ['', '', '', '', ''];
-        while (opts.length < 5) opts.push('');
-        return {
-          order: Number(item.order) || idx + 1,
-          cat,
-          sub: String(item.sub || ''),
-          q: String(item.q || ''),
-          opts,
-          ans: cat === 'TKP' ? null : (item.ans === '' || item.ans === null || item.ans === undefined ? 0 : Number(item.ans)),
-          scores: cat === 'TKP' ? (Array.isArray(item.scores) ? item.scores.map(n => Number(n) || 1) : [1, 2, 3, 4, 5]) : null,
-          exp: String(item.exp || '')
-        };
-      });
-    }
-
-    function parseCsvLine(line) {
-      const out = [];
-      let cur = '', inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-          else inQ = !inQ;
-        } else if (ch === ',' && !inQ) {
-          out.push(cur); cur = '';
-        } else cur += ch;
-      }
-      out.push(cur);
-      return out;
-    }
-
-    function parseCsvQuestions(text) {
-      const lines = text.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length < 2) throw new Error('CSV harus memiliki baris header dan minimal 1 soal.');
-      const headers = parseCsvLine(lines[0]).map(h => h.trim());
-      return lines.slice(1).map((line, idx) => {
-        const cols = parseCsvLine(line);
-        const row = {};
-        headers.forEach((h, i) => row[h] = cols[i] ?? '');
-        const cat = String(row.cat || 'TWK').toUpperCase();
-        const opts = [row.optA || '', row.optB || '', row.optC || '', row.optD || '', row.optE || ''];
-        const ansMap = { A: 0, B: 1, C: 2, D: 3, E: 4 };
-        const rawAns = String(row.ans ?? '').trim().toUpperCase();
-        const ans = ansMap[rawAns] !== undefined ? ansMap[rawAns] : (Number(rawAns) || 0);
-        const scores = String(row.scores || '1,2,3,4,5').split('|').join(',').split(',').map(n => Number(n.trim()) || 1);
-        return {
-          order: Number(row.order) || idx + 1,
-          cat,
-          sub: row.sub || '',
-          q: row.q || '',
-          opts,
-          ans: cat === 'TKP' ? null : ans,
-          scores: cat === 'TKP' ? scores : null,
-          exp: row.exp || ''
-        };
-      });
-    }
-
-    window.handleFileSelected = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        parsedFileQuestions = file.name.toLowerCase().endsWith('.csv')
-          ? parseCsvQuestions(text)
-          : normalizeQuestionsArray(JSON.parse(text));
-
-        document.getElementById('file-preview-box').classList.remove('hidden');
-        document.getElementById('file-preview-summary').textContent = `${file.name} • ${parsedFileQuestions.length} soal siap diimport`;
-        document.getElementById('file-preview-json').textContent = JSON.stringify(parsedFileQuestions.slice(0, 3), null, 2);
-      } catch (err) {
-        parsedFileQuestions = [];
-        showToast('Gagal membaca file: ' + err.message);
+    window.toggleScoreMode = function() {
+      const isTKP = document.getElementById('q-cat-input').value === 'TKP';
+      document.getElementById('single-ans-wrap').classList.toggle('hidden', isTKP);
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`opt-score-${i}`)?.classList.toggle('hidden', !isTKP);
       }
     };
 
-    window.commitUploadedFile = async () => {
-      await saveQuestionsBatch(parsedFileQuestions);
-      parsedFileQuestions = [];
-      document.getElementById('file-upload').value = '';
-      document.getElementById('file-preview-box').classList.add('hidden');
+    window.openQuestionModal = function() {
+      editingQuestionId = null;
+      document.getElementById('q-modal-title').textContent = 'Tambah Soal Baru';
+      document.getElementById('q-cat-input').value = 'TWK';
+      document.getElementById('q-sub-input').value = '';
+      document.getElementById('q-text-input').value = '';
+      document.getElementById('q-ans-input').value = '0';
+      document.getElementById('q-exp-input').value = '';
+      buildOptionInputs();
+      toggleScoreMode();
+      document.getElementById('question-modal').classList.remove('hidden');
     };
 
-    window.downloadJsonTemplate = () => {
-      const sample = [
-        { order: 1, cat: 'TWK', sub: 'Pancasila', q: 'Contoh soal TWK?', opts: ['A','B','C','D','E'], ans: 0, exp: 'Pembahasan' },
-        { order: 66, cat: 'TKP', sub: 'Pelayanan Publik', q: 'Contoh soal TKP?', opts: ['A','B','C','D','E'], scores: [2,5,3,1,4], exp: 'Pembahasan' }
-      ];
-      downloadBlob('template_skd_110.json', JSON.stringify(sample, null, 2), 'application/json');
+    window.editQuestion = function(id) {
+      const q = questions.find(x => x.id === id);
+      if (!q) return;
+      editingQuestionId = id;
+      document.getElementById('q-modal-title').textContent = 'Edit Soal';
+      document.getElementById('q-cat-input').value = (q.cat || 'TWK').toUpperCase();
+      document.getElementById('q-sub-input').value = q.sub || '';
+      document.getElementById('q-text-input').value = q.q || '';
+      document.getElementById('q-ans-input').value = String(q.ans ?? 0);
+      document.getElementById('q-exp-input').value = q.exp || '';
+      buildOptionInputs(q.opts || [], q.scores || [1, 2, 3, 4, 5]);
+      toggleScoreMode();
+      document.getElementById('question-modal').classList.remove('hidden');
     };
 
-    window.downloadCsvTemplate = () => {
-      const csv = [
-        'order,cat,sub,q,optA,optB,optC,optD,optE,ans,scores,exp',
-        '1,TWK,Pancasila,"Contoh soal TWK?",Opsi A,Opsi B,Opsi C,Opsi D,Opsi E,0,,"Pembahasan TWK"',
-        '66,TKP,Pelayanan,"Contoh soal TKP?",Opsi A,Opsi B,Opsi C,Opsi D,Opsi E,,"2,5,3,1,4","Pembahasan TKP"'
-      ].join('\n');
-      downloadBlob('template_skd_110.csv', csv, 'text/csv;charset=utf-8');
+    window.closeQuestionModal = function() {
+      document.getElementById('question-modal').classList.add('hidden');
     };
 
-    function downloadBlob(filename, content, type) {
-      const blob = new Blob([content], { type });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename; a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    async function saveQuestionsBatch(arr) {
-      if (!selectedPkg) return;
-      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
-      const existingSnap = await getDocs(colRef);
-      if (existingSnap.size + arr.length > MAX_QUESTIONS) {
-        showToast(`Melebihi batas 110 soal (tersimpan ${existingSnap.size}, import ${arr.length}).`);
-        return;
-      }
-      const batch = writeBatch(db);
-      arr.forEach((item, idx) => {
-        const ref = doc(colRef);
-        batch.set(ref, {
-          order: item.order || existingSnap.size + idx + 1,
-          cat: item.cat || 'TWK',
-          sub: item.sub || '',
-          q: item.q || '',
-          opts: item.opts || ['', '', '', '', ''],
-          ans: item.cat === 'TKP' ? null : (item.ans ?? 0),
-          scores: item.cat === 'TKP' ? (item.scores || [1, 2, 3, 4, 5]) : null,
-          exp: item.exp || ''
-        });
-      });
-      await batch.commit();
-      showToast(`${arr.length} soal berhasil diimport!`);
-      loadQuestions();
-    }
-
-    window.handleAddQuestion = async (e) => {
+    window.handleSaveQuestion = async function(e) {
       e.preventDefault();
-      if (!selectedPkg) return;
-      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
-      const existingSnap = await getDocs(colRef);
-      if (existingSnap.size >= MAX_QUESTIONS) {
-        showToast('Paket sudah mencapai batas 110 soal.');
-        return;
+      if (!activePkgId) return;
+
+      const btn = document.getElementById('btn-save-q');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const cat = document.getElementById('q-cat-input').value;
+        const opts = [0,1,2,3,4].map(i => document.getElementById(`opt-text-${i}`).value.trim());
+        const payload = {
+          cat,
+          sub: document.getElementById('q-sub-input').value.trim(),
+          q: document.getElementById('q-text-input').value.trim(),
+          opts,
+          exp: document.getElementById('q-exp-input').value.trim(),
+          order: editingQuestionId ? (questions.find(x => x.id === editingQuestionId)?.order || questions.length + 1) : questions.length + 1
+        };
+
+        if (cat === 'TKP') {
+          payload.scores = [0,1,2,3,4].map(i => Number(document.getElementById(`opt-score-${i}`).value || 1));
+        } else {
+          payload.ans = Number(document.getElementById('q-ans-input').value || 0);
+        }
+
+        const qCol = collection(db, 'artifacts', appId, 'public', 'data', 'packages', activePkgId, 'questions');
+        if (editingQuestionId) {
+          await updateDoc(doc(qCol, editingQuestionId), payload);
+          showToast('Soal berhasil diperbarui.');
+        } else {
+          await addDoc(qCol, payload);
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', activePkgId), {
+            questionCount: questions.length + 1
+          });
+          showToast('Soal baru berhasil ditambahkan.');
+        }
+
+        closeQuestionModal();
+        await loadPackages();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Soal';
       }
-      const cat = document.getElementById('q-cat').value;
-      const payload = {
-        order: Number(document.getElementById('q-order').value) || 1,
-        cat,
-        sub: document.getElementById('q-sub').value.trim(),
-        q: document.getElementById('q-text').value.trim(),
-        opts: [0,1,2,3,4].map(i => document.getElementById(`opt-${i}`).value.trim()),
-        exp: document.getElementById('q-exp').value.trim()
-      };
-      if (cat === 'TKP') {
-        payload.scores = document.getElementById('q-scores').value.split(',').map(x => Number(x.trim()) || 1);
-        payload.ans = null;
-      } else {
-        payload.ans = Number(document.getElementById('q-ans').value);
-        payload.scores = null;
-      }
-      await addDoc(colRef, payload);
-      document.getElementById('q-text').value = '';
-      [0,1,2,3,4].forEach(i => document.getElementById(`opt-${i}`).value = '');
-      document.getElementById('q-exp').value = '';
-      showToast('Soal berhasil ditambahkan!');
-      loadQuestions();
     };
 
-    window.handleBulkImport = async () => {
-      if (!selectedPkg) return;
-      let arr;
-      try {
-        arr = normalizeQuestionsArray(JSON.parse(document.getElementById('json-input').value));
-      } catch (err) {
-        showToast('JSON tidak valid: ' + err.message);
-        return;
-      }
-      await saveQuestionsBatch(arr);
-      document.getElementById('json-input').value = '';
+    window.deleteQuestion = async function(id) {
+      if (!activePkgId || !confirm('Hapus soal ini dari paket?')) return;
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', activePkgId, 'questions', id));
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', activePkgId), {
+        questionCount: Math.max(0, questions.length - 1)
+      });
+      await loadPackages();
+      showToast('Soal dihapus.');
     };
+
+    init();
   </script>
 </body>
 </html>
