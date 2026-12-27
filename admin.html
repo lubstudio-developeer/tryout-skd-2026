@@ -100,14 +100,14 @@
         </div>
         <div class="truncate">
           <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Admin Panel — Tryout SKD CPNS 2026</h1>
-          <p class="text-[11px] text-slate-300 truncate">Kelola Paket Soal TWK, TIU & TKP • Real-Time Firestore</p>
+          <p id="admin-session-email" class="text-[11px] text-slate-300 truncate">Kelola Paket Soal TWK, TIU & TKP • Firebase Auth</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
         <div id="sync-status-pill" class="hidden sm:inline-flex items-center gap-2 text-xs text-slate-200 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl">
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
-          <span id="sync-text">Menghubungkan...</span>
+          <span id="sync-text">Menunggu login...</span>
         </div>
         <button id="btn-logout-admin" type="button" onclick="logoutAdmin()" class="hidden btn-micro px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow">
           Keluar
@@ -119,36 +119,34 @@
     </div>
   </header>
 
-  <!-- SESI LOGIN ADMIN -->
+  <!-- SESI LOGIN FIREBASE EMAIL/PASSWORD -->
   <section id="view-login" class="flex-1 flex items-center justify-center px-4 py-10 animate-fade">
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm max-w-md w-full overflow-hidden card-hover animate-zoom-in">
       <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-7 text-white">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-semibold mb-3">
-          Akses Terbatas
+          Firebase Authentication
         </span>
         <h2 class="text-2xl font-extrabold tracking-tight">Login Admin Panel</h2>
-        <p class="text-xs sm:text-sm text-slate-300 mt-1">Masukkan kode akses admin untuk mengelola paket dan soal tryout.</p>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">Masuk menggunakan akun Gmail/Email dan password yang terdaftar di Firebase.</p>
       </div>
 
       <form onsubmit="handleAdminLogin(event)" class="p-6 sm:p-7 space-y-4">
         <div>
-          <label for="admin-label-input" class="block text-xs font-bold text-slate-700 mb-1">Nama / Label Admin</label>
-          <input id="admin-label-input" type="text" maxlength="30" placeholder="Contoh: Admin Lubstudio"
+          <label for="admin-email-input" class="block text-xs font-bold text-slate-700 mb-1">Email / Gmail Admin <span class="text-rose-500">*</span></label>
+          <input id="admin-email-input" type="email" required autocomplete="email" placeholder="namaadmin@gmail.com"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm transition" />
         </div>
 
         <div>
-          <label for="admin-passcode-input" class="block text-xs font-bold text-slate-700 mb-1">Kode Akses Admin <span class="text-rose-500">*</span></label>
-          <input id="admin-passcode-input" type="password" required placeholder="Masukkan kode akses"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm font-mono transition" />
+          <label for="admin-password-input" class="block text-xs font-bold text-slate-700 mb-1">Password <span class="text-rose-500">*</span></label>
+          <input id="admin-password-input" type="password" required autocomplete="current-password" placeholder="Masukkan password akun"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm transition" />
         </div>
 
-        <p id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-          Kode akses salah. Silakan coba lagi.
-        </p>
+        <p id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
 
-        <button type="submit" class="btn-micro w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow">
-          Masuk ke Admin Panel
+        <button id="btn-admin-login" type="submit" class="btn-micro w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow">
+          Masuk dengan Firebase
         </button>
       </form>
     </div>
@@ -335,10 +333,12 @@
 
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg animate-zoom-in"></div>
 
-  <!-- FIREBASE + ADMIN LOGIC -->
+  <!-- FIREBASE AUTH + ADMIN LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -354,8 +354,8 @@
     };
 
     const appId = "lubstudio-cpns-2026";
-    const ADMIN_PASSCODE = "SKD2026";
-    const SESSION_KEY = "skd_admin_auth_v1";
+    // Opsional: isi daftar email admin (huruf kecil). Kosongkan [] jika semua user Email/Password di Firebase diizinkan.
+    const ADMIN_EMAILS = [];
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -366,7 +366,7 @@
     let questions = [];
     let editingQuestionId = null;
     let catFilter = 'ALL';
-    let cloudInitialized = false;
+    let packagesLoadedForSession = false;
 
     const syncDot = document.getElementById('sync-dot');
     const syncText = document.getElementById('sync-text');
@@ -379,57 +379,90 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function setAdminSessionView(isLoggedIn) {
+    function showLoginError(message) {
+      const errEl = document.getElementById('login-error');
+      errEl.textContent = message;
+      errEl.classList.remove('hidden');
+    }
+
+    function isAuthorizedAdmin(user) {
+      if (!user || !user.email) return false;
+      if (!ADMIN_EMAILS.length) return true;
+      return ADMIN_EMAILS.map(e => e.toLowerCase()).includes(user.email.toLowerCase());
+    }
+
+    function setAdminSessionView(isLoggedIn, email = '') {
       document.getElementById('view-login').classList.toggle('hidden', isLoggedIn);
       document.getElementById('view-admin-dashboard').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('btn-logout-admin').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('admin-session-email').textContent = isLoggedIn
+        ? `Login: ${email}`
+        : 'Kelola Paket Soal TWK, TIU & TKP • Firebase Auth';
     }
 
     window.handleAdminLogin = async function(e) {
       e.preventDefault();
-      const code = (document.getElementById('admin-passcode-input').value || '').trim();
-      const label = (document.getElementById('admin-label-input').value || 'Admin').trim();
-      const errEl = document.getElementById('login-error');
+      const email = (document.getElementById('admin-email-input').value || '').trim();
+      const password = document.getElementById('admin-password-input').value || '';
+      const btn = document.getElementById('btn-admin-login');
 
-      if (code !== ADMIN_PASSCODE) {
-        errEl.classList.remove('hidden');
-        return;
-      }
+      document.getElementById('login-error').classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
 
-      errEl.classList.add('hidden');
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ label, at: Date.now() }));
-      document.getElementById('admin-passcode-input').value = '';
-      setAdminSessionView(true);
-      showToast(`Masuk sebagai ${label}.`);
-      await initCloud();
-    };
-
-    window.logoutAdmin = function() {
-      sessionStorage.removeItem(SESSION_KEY);
-      closePackageModal();
-      closeQuestionModal();
-      setAdminSessionView(false);
-      showToast('Sesi admin dikunci. Silakan login kembali.');
-    };
-
-    async function initCloud() {
-      if (!sessionStorage.getItem(SESSION_KEY)) return;
       try {
-        if (!cloudInitialized) {
-          await signInAnonymously(auth);
-          cloudInitialized = true;
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        if (!isAuthorizedAdmin(cred.user)) {
+          await signOut(auth);
+          showLoginError('Akun ini tidak terdaftar sebagai admin.');
+          return;
         }
-        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        syncText.textContent = 'Terhubung ke Firestore';
-        await loadPackages();
+        document.getElementById('admin-password-input').value = '';
+        showToast(`Berhasil login sebagai ${cred.user.email}`);
       } catch (err) {
         console.error(err);
-        syncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
-        syncText.textContent = 'Gagal terhubung Firestore';
-        document.getElementById('packages-skeleton').classList.add('hidden');
-        document.getElementById('packages-list').classList.remove('hidden');
+        const code = err?.code || '';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          showLoginError('Email atau password salah.');
+        } else if (code === 'auth/too-many-requests') {
+          showLoginError('Terlalu banyak percobaan login. Coba lagi beberapa saat.');
+        } else {
+          showLoginError('Gagal login Firebase. Pastikan Email/Password aktif di Firebase Console.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk dengan Firebase';
       }
-    }
+    };
+
+    window.logoutAdmin = async function() {
+      closePackageModal();
+      closeQuestionModal();
+      packagesLoadedForSession = false;
+      await signOut(auth);
+      showToast('Sesi admin telah keluar.');
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user && isAuthorizedAdmin(user)) {
+        setAdminSessionView(true, user.email);
+        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        syncText.textContent = 'Terhubung ke Firestore';
+        if (!packagesLoadedForSession) {
+          packagesLoadedForSession = true;
+          await loadPackages();
+        }
+      } else {
+        if (user && !isAuthorizedAdmin(user)) {
+          await signOut(auth);
+          showLoginError('Akun ini tidak terdaftar sebagai admin.');
+        }
+        packagesLoadedForSession = false;
+        setAdminSessionView(false);
+        syncDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        syncText.textContent = 'Menunggu login...';
+      }
+    });
 
     async function loadPackages() {
       document.getElementById('packages-skeleton').classList.remove('hidden');
@@ -726,10 +759,6 @@
       await loadPackages();
       showToast('Soal dihapus.');
     };
-
-    const hasSession = !!sessionStorage.getItem(SESSION_KEY);
-    setAdminSessionView(hasSession);
-    if (hasSession) initCloud();
   </script>
 </body>
 </html>
