@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Tryout SKD CPNS 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-xs">ADM</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">Admin Tryout SKD CPNS 2026</h1>
+          <p class="text-[11px] text-slate-300">Kelola Paket &amp; Bank Soal (Maks. 110 Soal/Paket)</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">Halaman Peserta</a>
+        <button id="btn-logout" onclick="handleLogout()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- LOGIN VIEW -->
+    <section id="view-login" class="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm mt-8">
+      <h2 class="text-xl font-extrabold text-slate-900 mb-1">Login Admin</h2>
+      <p class="text-xs text-slate-500 mb-6">Masuk menggunakan akun Email/Password yang sudah didaftarkan di Firebase Authentication.</p>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Admin</label>
+          <input id="login-email" type="email" required placeholder="admin@email.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input id="login-pass" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600" />
+        </div>
+        <p id="login-err" class="hidden text-xs text-rose-600 font-semibold"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition">Masuk Dashboard Admin</button>
+      </form>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- LEFT: PACKAGE MANAGEMENT -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Buat Paket Soal Baru</h3>
+            <form onsubmit="handleCreatePackage(event)" class="space-y-3">
+              <input id="pkg-id" type="text" required placeholder="ID Paket (cth: paket-2)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-blue-600" />
+              <input id="pkg-title" type="text" required placeholder="Nama Paket (cth: Paket 2 — SKD 2026)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-600" />
+              <textarea id="pkg-desc" rows="2" placeholder="Deskripsi singkat (opsional)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-600"></textarea>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">+ Tambah Paket</button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Daftar Paket</h3>
+            <div id="pkg-list" class="space-y-2 text-xs text-slate-500">Memuat paket...</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: QUESTION MANAGEMENT -->
+        <div class="lg:col-span-8 space-y-4">
+          <div id="no-pkg-selected" class="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center text-slate-400 text-sm">
+            Pilih salah satu paket di sebelah kiri untuk menambah, mengimpor, atau melihat daftar soal.
+          </div>
+
+          <div id="pkg-editor" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+              <div>
+                <h3 id="editor-pkg-title" class="font-extrabold text-slate-900 text-base">-</h3>
+                <p id="editor-pkg-meta" class="text-xs text-slate-500">ID: - • Jumlah Soal: 0 / 110</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="switchEditorTab('single')" id="tab-single" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Input Satuan</button>
+                <button onclick="switchEditorTab('import')" id="tab-import" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Import JSON Massal</button>
+              </div>
+            </div>
+
+            <!-- SINGLE QUESTION FORM -->
+            <div id="panel-single" class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+              <form onsubmit="handleAddQuestion(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomor Urut</label>
+                    <input id="q-order" type="number" min="1" max="110" required value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori</label>
+                    <select id="q-cat" onchange="toggleScoreMode()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                      <option value="TWK">TWK</option>
+                      <option value="TIU">TIU</option>
+                      <option value="TKP">TKP</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Subtopik</label>
+                    <input id="q-sub" type="text" required placeholder="Nasionalisme / Silogisme" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Teks Soal</label>
+                  <textarea id="q-text" rows="3" required placeholder="Tulis pertanyaan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="opt-0" type="text" required placeholder="Opsi A" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  <input id="opt-1" type="text" required placeholder="Opsi B" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  <input id="opt-2" type="text" required placeholder="Opsi C" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  <input id="opt-3" type="text" required placeholder="Opsi D" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  <input id="opt-4" type="text" required placeholder="Opsi E" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:col-span-2" />
+                </div>
+                <div id="ans-wrapper">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Kunci Jawaban (TWK/TIU)</label>
+                  <select id="q-ans" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                    <option value="0">A</option>
+                    <option value="1">B</option>
+                    <option value="2">C</option>
+                    <option value="3">D</option>
+                    <option value="4">E</option>
+                  </select>
+                </div>
+                <div id="scores-wrapper" class="hidden">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Bobot Skor TKP (A, B, C, D, E — angka 1–5 dipisah koma)</label>
+                  <input id="q-scores" type="text" value="1,2,3,4,5" placeholder="Contoh: 2,5,3,1,4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Pembahasan</label>
+                  <textarea id="q-exp" rows="2" required placeholder="Penjelasan singkat jawaban..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Simpan Soal ke Paket</button>
+              </form>
+            </div>
+
+            <!-- IMPORT JSON PANEL -->
+            <div id="panel-import" class="hidden bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <p class="text-xs text-slate-600">Tempel array JSON berisi soal (maks. 110 soal/paket; idealnya 30 TWK + 35 TIU + 45 TKP):</p>
+              <pre class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] overflow-x-auto">[
+  { "order": 1, "cat": "TWK", "sub": "Pancasila", "q": "Teks...", "opts": ["A","B","C","D","E"], "ans": 0, "exp": "Bahasan..." },
+  { "order": 66, "cat": "TKP", "sub": "Pelayanan", "q": "Teks...", "opts": ["A","B","C","D","E"], "scores": [2,5,3,1,4], "exp": "Bahasan..." }
+]</pre>
+              <textarea id="json-input" rows="8" placeholder="Paste JSON array di sini..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
+              <button onclick="handleBulkImport()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">Import Semua Soal</button>
+            </div>
+
+            <!-- EXISTING QUESTIONS LIST -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+              <h4 class="font-bold text-slate-900 text-sm mb-3">Daftar Soal di Paket Ini</h4>
+              <div id="questions-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, addDoc, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2HzJZJBbpVSGjHWQx64SQwKwcDFWyVAw",
+      authDomain: "lubstudio-7577a.firebaseapp.com",
+      projectId: "lubstudio-7577a",
+      storageBucket: "lubstudio-7577a.firebasestorage.app",
+      messagingSenderId: "70599194189",
+      appId: "1:70599194189:web:36f3febbbbbdc6fdcf4e04",
+      measurementId: "G-DCP56EHK2Q"
+    };
+
+    const appId = "lubstudio-cpns-2026";
+    const MAX_QUESTIONS = 110;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let selectedPkg = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user && !user.isAnonymous) {
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-dashboard').classList.remove('hidden');
+        document.getElementById('btn-logout').classList.remove('hidden');
+        loadPackages();
+      } else {
+        document.getElementById('view-login').classList.remove('hidden');
+        document.getElementById('view-dashboard').classList.add('hidden');
+        document.getElementById('btn-logout').classList.add('hidden');
+      }
+    });
+
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const errEl = document.getElementById('login-err');
+      errEl.classList.add('hidden');
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        showToast('Login admin berhasil!');
+      } catch (err) {
+        errEl.textContent = 'Login gagal: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    window.handleLogout = async () => { await signOut(auth); };
+
+    window.handleCreatePackage = async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById('pkg-id').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+      const title = document.getElementById('pkg-title').value.trim();
+      const desc = document.getElementById('pkg-desc').value.trim();
+      if (!rawId || !title) return;
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', rawId), {
+          title, description: desc, isActive: true, questionCount: 0, createdAt: Date.now()
+        });
+        document.getElementById('pkg-id').value = '';
+        document.getElementById('pkg-title').value = '';
+        document.getElementById('pkg-desc').value = '';
+        showToast(`Paket "${title}" berhasil dibuat!`);
+        loadPackages();
+      } catch (err) {
+        showToast('Gagal membuat paket: ' + err.message);
+      }
+    };
+
+    async function loadPackages() {
+      const el = document.getElementById('pkg-list');
+      const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'packages'));
+      const list = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+      list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      if (!list.length) {
+        el.innerHTML = '<p class="text-slate-400">Belum ada paket tambahan di Firestore.</p>';
+        return;
+      }
+      el.innerHTML = list.map(p => `
+        <div onclick="selectPackage('${p.id}', '${String(p.title).replace(/'/g, "\\'")}')"
+          class="p-3 rounded-xl border cursor-pointer transition ${selectedPkg?.id === p.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
+          <div class="font-bold text-slate-900">${p.title}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">ID: <span class="font-mono">${p.id}</span> • ${p.questionCount || 0} / 110 soal</div>
+        </div>
+      `).join('');
+    }
+
+    window.selectPackage = async (id, title) => {
+      selectedPkg = { id, title };
+      document.getElementById('no-pkg-selected').classList.add('hidden');
+      document.getElementById('pkg-editor').classList.remove('hidden');
+      document.getElementById('editor-pkg-title').textContent = title;
+      await loadPackages();
+      await loadQuestions();
+    };
+
+    async function loadQuestions() {
+      if (!selectedPkg) return;
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
+      const snap = await getDocs(colRef);
+      const list = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+      list.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      const catCount = { TWK: 0, TIU: 0, TKP: 0 };
+      list.forEach(q => { catCount[q.cat] = (catCount[q.cat] || 0) + 1; });
+
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id), { questionCount: list.length }, { merge: true });
+      document.getElementById('editor-pkg-meta').textContent =
+        `ID: ${selectedPkg.id} • ${list.length} / 110 soal (TWK ${catCount.TWK}/30 • TIU ${catCount.TIU}/35 • TKP ${catCount.TKP}/45)`;
+      document.getElementById('q-order').value = Math.min(MAX_QUESTIONS, list.length + 1);
+
+      const listEl = document.getElementById('questions-list');
+      if (!list.length) {
+        listEl.innerHTML = '<p class="text-slate-400">Belum ada soal pada paket ini.</p>';
+        return;
+      }
+      listEl.innerHTML = list.map(q => `
+        <div class="p-3 rounded-xl border border-slate-200 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <span class="font-bold text-slate-900">#${q.order} [${q.cat}]</span>
+            <span class="text-slate-500 ml-1">${q.sub || ''}</span>
+            <p class="text-slate-700 mt-0.5 truncate">${q.q}</p>
+          </div>
+          <button onclick="deleteQuestion('${q.id}')" class="text-rose-600 hover:underline text-[11px] font-bold shrink-0">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    window.deleteQuestion = async (qid) => {
+      if (!selectedPkg || !confirm('Hapus soal ini?')) return;
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions', qid));
+      showToast('Soal dihapus.');
+      loadQuestions();
+    };
+
+    window.toggleScoreMode = () => {
+      const cat = document.getElementById('q-cat').value;
+      document.getElementById('ans-wrapper').classList.toggle('hidden', cat === 'TKP');
+      document.getElementById('scores-wrapper').classList.toggle('hidden', cat !== 'TKP');
+    };
+
+    window.switchEditorTab = (tab) => {
+      document.getElementById('panel-single').classList.toggle('hidden', tab !== 'single');
+      document.getElementById('panel-import').classList.toggle('hidden', tab !== 'import');
+      document.getElementById('tab-single').className = tab === 'single' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('tab-import').className = tab === 'import' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+    };
+
+    window.handleAddQuestion = async (e) => {
+      e.preventDefault();
+      if (!selectedPkg) return;
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
+      const existingSnap = await getDocs(colRef);
+      if (existingSnap.size >= MAX_QUESTIONS) {
+        showToast('Paket sudah mencapai batas 110 soal.');
+        return;
+      }
+
+      const cat = document.getElementById('q-cat').value;
+      const payload = {
+        order: Number(document.getElementById('q-order').value) || 1,
+        cat,
+        sub: document.getElementById('q-sub').value.trim(),
+        q: document.getElementById('q-text').value.trim(),
+        opts: [0,1,2,3,4].map(i => document.getElementById(`opt-${i}`).value.trim()),
+        exp: document.getElementById('q-exp').value.trim()
+      };
+      if (cat === 'TKP') {
+        payload.scores = document.getElementById('q-scores').value.split(',').map(x => Number(x.trim()) || 1);
+        payload.ans = null;
+      } else {
+        payload.ans = Number(document.getElementById('q-ans').value);
+        payload.scores = null;
+      }
+      await addDoc(colRef, payload);
+      document.getElementById('q-text').value = '';
+      [0,1,2,3,4].forEach(i => document.getElementById(`opt-${i}`).value = '');
+      document.getElementById('q-exp').value = '';
+      showToast('Soal berhasil ditambahkan!');
+      loadQuestions();
+    };
+
+    window.handleBulkImport = async () => {
+      if (!selectedPkg) return;
+      let arr;
+      try {
+        arr = JSON.parse(document.getElementById('json-input').value);
+        if (!Array.isArray(arr) || !arr.length) throw new Error('Harus array JSON tidak kosong.');
+      } catch (err) {
+        showToast('JSON tidak valid: ' + err.message);
+        return;
+      }
+
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'packages', selectedPkg.id, 'questions');
+      const existingSnap = await getDocs(colRef);
+      if (existingSnap.size + arr.length > MAX_QUESTIONS) {
+        showToast(`Melebihi batas 110 soal (tersimpan ${existingSnap.size}, import ${arr.length}).`);
+        return;
+      }
+
+      const batch = writeBatch(db);
+      arr.forEach((item, idx) => {
+        const ref = doc(colRef);
+        batch.set(ref, {
+          order: item.order || existingSnap.size + idx + 1,
+          cat: item.cat || 'TWK',
+          sub: item.sub || '',
+          q: item.q || '',
+          opts: item.opts || ['', '', '', '', ''],
+          ans: item.cat === 'TKP' ? null : (item.ans ?? 0),
+          scores: item.cat === 'TKP' ? (item.scores || [1,2,3,4,5]) : null,
+          exp: item.exp || ''
+        });
+      });
+      await batch.commit();
+      document.getElementById('json-input').value = '';
+      showToast(`${arr.length} soal berhasil diimport!`);
+      loadQuestions();
+    };
+  </script>
+</body>
+</html>
